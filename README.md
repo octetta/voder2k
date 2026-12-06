@@ -1,0 +1,57 @@
+# Voder2k — Chip's VocalTract & Touch Voder
+
+A Bell Labs Voder–inspired multi-touch web instrument and C11 port of Chip Gracey's **VocalTract** 20 kHz formant synthesizer.
+
+**Live Web App:** <https://octetta.github.io/voder2k/>
+
+---
+
+## What's Included
+
+- **Touch Voder Web App (`index.html` / `voder.html`)** — Zero-build single-file WebAudio `AudioWorklet` running an exact 32-bit integer JavaScript port of `vocaltract.h` at 20 kHz:
+  - **Vowel Tract XY Pad** (`F1`/`F2` with `OO`, `OH`, `AH`, `EH`, `EE` landmarks and per-vowel `ga` headroom scaling)
+  - **Wrist Bar** (voiced `ga` ↔ whisper `aa`) + Vibrato (`vp`/`vr`), Glide, and Drive sliders
+  - **Multi-Touch Articulation Keys** (`S/Z`, `SH/ZH`, `F/TH`, `M/N` nasal anti-formant, `T/K` stop burst, `Growl`)
+  - **Pitch Ribbon** (`gp` in 1/48-octave steps, continuous or quantized)
+  - **Guided Demo Mode** (`Hello`, `Voder`, `Computer`, `Yes / No`, `A-E-I-O-U`) with adjustable speed and curved visual hand motion
+  - Responsive layout: full 3-column workstation/tablet view and a compact playable layout for phones
+- **C11 Synthesizer & Demos**
+  - [`vocaltract.h`](vocaltract.h) — Single-header C11 port of Chip Gracey's `VocalTract.spin v1.1` (MIT)
+  - [`talk.h`](talk.h) — Single-header C port of Phil Pilgrim's `talk.spin` phoneme speech layer (GPLv2)
+  - [`vt_demo.c`](vt_demo.c) — Direct `vocaltract.h` vowel/formant demo with `miniaudio.h`
+  - [`talk_demo.c`](talk_demo.c) — `talk.h` phoneme & `--spell` demo with `miniaudio.h`
+  - [`NOTES.md`](NOTES.md) — Architecture notes, comparison with `sk3`, and musical instrument ideas
+
+---
+
+## Running Locally
+
+### Web App
+WebAudio `AudioWorklet` requires `http://localhost` or HTTPS (not `file://`):
+
+```bash
+python3 -m http.server 8000
+```
+
+Open <http://localhost:8000/> and tap **Start Audio**.
+
+### C Demos (Linux)
+```bash
+cc -O2 -o vt_demo vt_demo.c -lm -lpthread -ldl
+./vt_demo --wav out.wav
+
+cc -O2 -o talk_demo talk_demo.c -lm -lpthread -ldl
+./talk_demo --wav hello.wav "h'eloa"
+```
+
+---
+
+## Attributions & Licenses
+
+| Component | Author / Origin | License |
+| :--- | :--- | :--- |
+| **Voder2k Web App & Docs** (`index.html`, `voder.html`, `README.md`, `NOTES.md`) | Created by `octetta` with AI-generated code at the author's direction (2026) | [MIT License](LICENSE) |
+| **VocalTract Engine** (`vocaltract.h`, `vt_demo.c`) | C11 port of *Vocal Tract v1.1* (`VocalTract.spin`, © 2006 Chip Gracey / Parallax, Inc., OBEX #2716) | MIT License |
+| **Phoneme Speech Layer** (`talk.h`, `talk_demo.c`) | Derivative of *talk.spin* (© 2006 Philip C. Pilgrim) via Parallax Simple-Libraries `libtext2speech` (`spin2cpp`) | GPLv2 |
+| **Audio I/O** (`miniaudio.h`) | David Reid (`mackron`) — <https://miniaud.io/> | MIT-0 / Public Domain |
+| **Voder Concept** | Inspired by Homer Dudley's 1939 Bell Labs Voder | — |
