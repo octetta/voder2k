@@ -2011,7 +2011,7 @@ async function runDemo() {
     const dy = cur.y - from.y;
     const dist = Math.hypot(dx, dy);
     const arcDir = (idx % 2 === 0 ? 1 : -1);
-    const arcAmt = cur.glide && dist > 0.03 ? 4 * sCurve * (1 - sCurve) * Math.min(0.12, dist * 0.28) * arcDir : 0;
+    const arcAmt = cur.glide && dist > 0.03 ? 4 * sCurve * (1 - sCurve) * Math.min(0.035, dist * 0.12) * arcDir : 0;
     const nx = dist > 1e-4 ? -dy / dist : 0;
     const ny = dist > 1e-4 ? dx / dist : 0;
     const vx = clamp(from.x + dx * sCurve + nx * arcAmt, 0.02, 0.98);
