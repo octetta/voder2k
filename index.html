@@ -1147,6 +1147,10 @@ function computeTract() {
   let na = 0, nf = vtFormantHz(270);
   let fa = 0, ff = 100;
   let f1 = v.f1, f2 = v.f2, f3 = state.demoF3 || v.f3, f4 = v.f4;
+  // When F3 drops close to F2 (R/ER), cascaded CORDIC gains stack—scale ga down to prevent 32-bit wrap
+  if (state.demoF3 && state.demoF3 < 1900) {
+    ga = Math.round(ga * 0.45);
+  }
 
   let pitchHz = state.baseHz * Math.pow(2, state.pitchSemis / 12);
   // Scale ga down slightly at higher pitches so CORDIC resonators don't 32-bit wrap-around on EH/EE
