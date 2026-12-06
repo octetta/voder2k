@@ -529,8 +529,10 @@
         <option value="vowels">Demo: A-E-I-O-U</option>
       </select>
       <select id="selDemoSpeed" title="Demo Speed">
-        <option value="0.45">0.45× Learn</option>
-        <option value="0.7">0.7× Slow</option>
+        <option value="0.2">0.2× Super Slow</option>
+        <option value="0.35">0.35× Very Slow</option>
+        <option value="0.5">0.5× Slow</option>
+        <option value="0.75">0.75×</option>
         <option value="1" selected>1.0×</option>
         <option value="1.35">1.35× Fast</option>
       </select>
@@ -1389,97 +1391,111 @@ const DEMOS = {
   ],
   sentence: [
     // "Hello,"
-    { lbl: 'H (Hello)',   ms: 100, x: 0.70, y: 0.56, wy: 0.95, semis: 5, arts: [], voiced: true, glide: false },
-    { lbl: 'EH',          ms: 150, x: 0.72, y: 0.58, wy: 0.14, semis: 5, arts: [], voiced: true, glide: true },
-    { lbl: 'L',           ms: 100, x: 0.45, y: 0.34, wy: 0.18, semis: 7, arts: [], voiced: true, glide: true },
-    { lbl: 'OH',          ms: 150, x: 0.14, y: 0.64, wy: 0.14, semis: 7, arts: [], voiced: true, glide: true },
-    { lbl: 'OO',          ms: 180, x: 0.12, y: 0.18, wy: 0.16, semis: 5, arts: [], voiced: true, glide: true },
-    { lbl: '·',           ms: 140, x: 0.32, y: 0.84, wy: 0.22, semis: 3, arts: [], voiced: false, glide: false },
+    { lbl: 'H (Hello)',   ms: 95,  x: 0.70, y: 0.56, wy: 0.95, semis: 5, arts: [], voiced: true, glide: false },
+    { lbl: 'EH',          ms: 170, x: 0.72, y: 0.58, wy: 0.14, semis: 5, arts: [], voiced: true, glide: true },
+    { lbl: 'L',           ms: 95,  x: 0.45, y: 0.34, wy: 0.18, semis: 7, arts: [], voiced: true, glide: true },
+    { lbl: 'OH',          ms: 180, x: 0.14, y: 0.64, wy: 0.14, semis: 7, arts: [], voiced: true, glide: true },
+    { lbl: 'OO',          ms: 210, x: 0.12, y: 0.18, wy: 0.16, semis: 5, arts: [], voiced: true, glide: true },
+    { lbl: '·',           ms: 240, x: 0.32, y: 0.84, wy: 0.22, semis: 3, arts: [], voiced: false, glide: false },
     // "my"
-    { lbl: 'M (my)',      ms: 110, x: 0.32, y: 0.84, wy: 0.14, semis: 3, arts: ['nasal'], voiced: true, glide: false },
-    { lbl: 'AH',          ms: 120, x: 0.32, y: 0.84, wy: 0.14, semis: 5, arts: [], voiced: true, glide: true },
-    { lbl: 'EE',          ms: 120, x: 0.88, y: 0.18, wy: 0.14, semis: 7, arts: [], voiced: true, glide: true },
+    { lbl: 'M (my)',      ms: 95,  x: 0.32, y: 0.84, wy: 0.14, semis: 3, arts: ['nasal'], voiced: true, glide: false },
+    { lbl: 'AH',          ms: 110, x: 0.32, y: 0.84, wy: 0.14, semis: 5, arts: [], voiced: true, glide: true },
+    { lbl: 'EE',          ms: 120, x: 0.86, y: 0.22, wy: 0.14, semis: 7, arts: [], voiced: true, glide: true },
+    { lbl: '·',           ms: 55,  x: 0.72, y: 0.58, wy: 0.22, semis: 7, arts: [], voiced: false, glide: false },
     // "name"
-    { lbl: 'N (name)',    ms: 105, x: 0.72, y: 0.58, wy: 0.14, semis: 7, arts: ['nasal'], voiced: true, glide: false },
-    { lbl: 'EH',          ms: 130, x: 0.72, y: 0.58, wy: 0.14, semis: 8, arts: [], voiced: true, glide: true },
-    { lbl: 'EE',          ms: 100, x: 0.88, y: 0.18, wy: 0.14, semis: 7, arts: [], voiced: true, glide: true },
-    { lbl: 'M',           ms: 110, x: 0.80, y: 0.34, wy: 0.16, semis: 5, arts: ['nasal'], voiced: true, glide: true },
+    { lbl: 'N (name)',    ms: 95,  x: 0.72, y: 0.58, wy: 0.14, semis: 7, arts: ['nasal'], voiced: true, glide: false },
+    { lbl: 'EH',          ms: 165, x: 0.72, y: 0.58, wy: 0.14, semis: 8, arts: [], voiced: true, glide: true },
+    { lbl: 'EE',          ms: 110, x: 0.88, y: 0.20, wy: 0.14, semis: 7, arts: [], voiced: true, glide: true },
+    { lbl: 'M',           ms: 115, x: 0.80, y: 0.34, wy: 0.16, semis: 5, arts: ['nasal'], voiced: true, glide: true },
+    { lbl: '·',           ms: 55,  x: 0.80, y: 0.34, wy: 0.22, semis: 5, arts: [], voiced: false, glide: false },
     // "is"
-    { lbl: 'IH (is)',     ms: 120, x: 0.80, y: 0.34, wy: 0.14, semis: 5, arts: [], voiced: true, glide: true },
-    { lbl: 'Z',           ms: 120, x: 0.72, y: 0.52, wy: 0.40, semis: 4, arts: ['s'], voiced: true, glide: true },
+    { lbl: 'IH (is)',     ms: 110, x: 0.80, y: 0.34, wy: 0.14, semis: 5, arts: [], voiced: true, glide: true },
+    { lbl: 'Z',           ms: 125, x: 0.72, y: 0.52, wy: 0.40, semis: 4, arts: ['s'], voiced: true, glide: true },
+    { lbl: '·',           ms: 65,  x: 0.32, y: 0.84, wy: 0.22, semis: 2, arts: [], voiced: false, glide: false },
     // "computer"
-    { lbl: 'K (computer)',ms: 90,  x: 0.32, y: 0.84, wy: 0.18, semis: 2, arts: ['stop'], voiced: true, glide: false },
-    { lbl: 'AH',          ms: 115, x: 0.32, y: 0.84, wy: 0.14, semis: 2, arts: [], voiced: true, glide: true },
-    { lbl: 'M',           ms: 115, x: 0.14, y: 0.24, wy: 0.14, semis: 3, arts: ['nasal'], voiced: true, glide: true },
-    { lbl: 'P',           ms: 90,  x: 0.86, y: 0.16, wy: 0.18, semis: 7, arts: ['stop'], voiced: true, glide: false },
-    { lbl: 'Y (EE)',      ms: 85,  x: 0.90, y: 0.14, wy: 0.14, semis: 7, arts: [], voiced: true, glide: true },
-    { lbl: 'OO',          ms: 165, x: 0.12, y: 0.18, wy: 0.14, semis: 6, arts: [], voiced: true, glide: true },
-    { lbl: 'T',           ms: 90,  x: 0.66, y: 0.54, wy: 0.18, semis: 4, arts: ['stop'], voiced: true, glide: false },
-    { lbl: 'ER',          ms: 240, x: 0.48, y: 0.50, wy: 0.15, semis: 1, arts: [], voiced: true, glide: true },
-    { lbl: '·',           ms: 140, x: 0.48, y: 0.50, wy: 0.22, semis: 1, arts: [], voiced: false, glide: false }
+    { lbl: 'K (computer)',ms: 80,  x: 0.32, y: 0.84, wy: 0.18, semis: 2, arts: ['stop'], voiced: true, glide: false },
+    { lbl: 'AH',          ms: 105, x: 0.32, y: 0.84, wy: 0.14, semis: 2, arts: [], voiced: true, glide: true },
+    { lbl: 'M',           ms: 110, x: 0.14, y: 0.24, wy: 0.14, semis: 3, arts: ['nasal'], voiced: true, glide: true },
+    { lbl: 'P',           ms: 85,  x: 0.86, y: 0.16, wy: 0.18, semis: 7, arts: ['stop'], voiced: true, glide: false },
+    { lbl: 'Y (EE)',      ms: 80,  x: 0.90, y: 0.14, wy: 0.14, semis: 7, arts: [], voiced: true, glide: true },
+    { lbl: 'OO',          ms: 185, x: 0.12, y: 0.18, wy: 0.14, semis: 6, arts: [], voiced: true, glide: true },
+    { lbl: 'T',           ms: 85,  x: 0.66, y: 0.54, wy: 0.18, semis: 4, arts: ['stop'], voiced: true, glide: false },
+    { lbl: 'ER',          ms: 280, x: 0.48, y: 0.50, wy: 0.15, semis: 1, arts: [], voiced: true, glide: true },
+    { lbl: '·',           ms: 180, x: 0.48, y: 0.50, wy: 0.22, semis: 1, arts: [], voiced: false, glide: false }
   ],
   hal: [
     // "I'm"
-    { lbl: 'AH (I\'m)',    ms: 120, x: 0.32, y: 0.84, wy: 0.14, semis: 4, arts: [], voiced: true, glide: false },
-    { lbl: 'EE',          ms: 110, x: 0.86, y: 0.22, wy: 0.14, semis: 5, arts: [], voiced: true, glide: true },
-    { lbl: 'M',           ms: 110, x: 0.42, y: 0.46, wy: 0.16, semis: 5, arts: ['nasal'], voiced: true, glide: true },
-    // "sorry"
-    { lbl: 'S (sorry)',   ms: 130, x: 0.24, y: 0.66, wy: 0.90, semis: 5, arts: ['s'], voiced: true, glide: false },
-    { lbl: 'OH',          ms: 150, x: 0.14, y: 0.64, wy: 0.14, semis: 6, arts: [], voiced: true, glide: true },
-    { lbl: 'R',           ms: 100, x: 0.44, y: 0.52, wy: 0.16, semis: 5, arts: [], voiced: true, glide: true },
-    { lbl: 'EE',          ms: 140, x: 0.90, y: 0.14, wy: 0.14, semis: 4, arts: [], voiced: true, glide: true },
-    // "Dave,"
-    { lbl: 'D (Dave)',    ms: 90,  x: 0.72, y: 0.58, wy: 0.16, semis: 5, arts: ['stop'], voiced: true, glide: false },
-    { lbl: 'EH',          ms: 150, x: 0.72, y: 0.58, wy: 0.14, semis: 5, arts: [], voiced: true, glide: true },
-    { lbl: 'EE',          ms: 110, x: 0.88, y: 0.20, wy: 0.14, semis: 4, arts: [], voiced: true, glide: true },
-    { lbl: 'V',           ms: 110, x: 0.52, y: 0.62, wy: 0.28, semis: 3, arts: ['f'], voiced: true, glide: true },
-    { lbl: '·',           ms: 180, x: 0.32, y: 0.84, wy: 0.22, semis: 3, arts: [], voiced: false, glide: false },
-    // "I"
-    { lbl: 'AH (I)',      ms: 120, x: 0.32, y: 0.84, wy: 0.14, semis: 4, arts: [], voiced: true, glide: false },
+    { lbl: 'AH (I\'m)',    ms: 145, x: 0.32, y: 0.84, wy: 0.14, semis: 4, arts: [], voiced: true, glide: false },
     { lbl: 'EE',          ms: 120, x: 0.86, y: 0.22, wy: 0.14, semis: 5, arts: [], voiced: true, glide: true },
+    { lbl: 'M',           ms: 120, x: 0.42, y: 0.46, wy: 0.16, semis: 5, arts: ['nasal'], voiced: true, glide: true },
+    { lbl: '·',           ms: 75,  x: 0.24, y: 0.66, wy: 0.22, semis: 5, arts: [], voiced: false, glide: false },
+    // "sorry"
+    { lbl: 'S (sorry)',   ms: 125, x: 0.24, y: 0.66, wy: 0.90, semis: 5, arts: ['s'], voiced: true, glide: false },
+    { lbl: 'OH',          ms: 175, x: 0.14, y: 0.64, wy: 0.14, semis: 6, arts: [], voiced: true, glide: true },
+    { lbl: 'R',           ms: 110, x: 0.44, y: 0.52, wy: 0.16, semis: 5, arts: [], voiced: true, glide: true },
+    { lbl: 'EE',          ms: 165, x: 0.90, y: 0.14, wy: 0.14, semis: 4, arts: [], voiced: true, glide: true },
+    { lbl: '·',           ms: 80,  x: 0.72, y: 0.58, wy: 0.22, semis: 5, arts: [], voiced: false, glide: false },
+    // "Dave,"
+    { lbl: 'D (Dave)',    ms: 80,  x: 0.72, y: 0.58, wy: 0.16, semis: 5, arts: ['stop'], voiced: true, glide: false },
+    { lbl: 'EH',          ms: 185, x: 0.72, y: 0.58, wy: 0.14, semis: 5, arts: [], voiced: true, glide: true },
+    { lbl: 'EE',          ms: 125, x: 0.88, y: 0.20, wy: 0.14, semis: 4, arts: [], voiced: true, glide: true },
+    { lbl: 'V',           ms: 125, x: 0.52, y: 0.62, wy: 0.28, semis: 3, arts: ['f'], voiced: true, glide: true },
+    { lbl: '·',           ms: 280, x: 0.32, y: 0.84, wy: 0.22, semis: 3, arts: [], voiced: false, glide: false },
+    // "I"
+    { lbl: 'AH (I)',      ms: 135, x: 0.32, y: 0.84, wy: 0.14, semis: 4, arts: [], voiced: true, glide: false },
+    { lbl: 'EE',          ms: 135, x: 0.86, y: 0.22, wy: 0.14, semis: 5, arts: [], voiced: true, glide: true },
+    { lbl: '·',           ms: 75,  x: 0.62, y: 0.74, wy: 0.22, semis: 6, arts: [], voiced: false, glide: false },
     // "can't"
-    { lbl: 'K (can\'t)',  ms: 90,  x: 0.62, y: 0.74, wy: 0.18, semis: 6, arts: ['stop'], voiced: true, glide: false },
-    { lbl: 'AE',          ms: 150, x: 0.62, y: 0.74, wy: 0.14, semis: 6, arts: [], voiced: true, glide: true },
-    { lbl: 'N',           ms: 100, x: 0.48, y: 0.48, wy: 0.16, semis: 5, arts: ['nasal'], voiced: true, glide: true },
-    { lbl: 'T',           ms: 85,  x: 0.42, y: 0.44, wy: 0.18, semis: 4, arts: ['stop'], voiced: true, glide: false },
+    { lbl: 'K (can\'t)',  ms: 85,  x: 0.62, y: 0.74, wy: 0.18, semis: 6, arts: ['stop'], voiced: true, glide: false },
+    { lbl: 'AE',          ms: 185, x: 0.62, y: 0.74, wy: 0.14, semis: 6, arts: [], voiced: true, glide: true },
+    { lbl: 'N',           ms: 105, x: 0.48, y: 0.48, wy: 0.16, semis: 5, arts: ['nasal'], voiced: true, glide: true },
+    { lbl: 'T',           ms: 80,  x: 0.42, y: 0.44, wy: 0.18, semis: 4, arts: ['stop'], voiced: true, glide: false },
+    { lbl: '·',           ms: 80,  x: 0.12, y: 0.18, wy: 0.22, semis: 3, arts: [], voiced: false, glide: false },
     // "do"
-    { lbl: 'D (do)',      ms: 85,  x: 0.12, y: 0.18, wy: 0.16, semis: 3, arts: ['stop'], voiced: true, glide: false },
-    { lbl: 'OO',          ms: 150, x: 0.12, y: 0.18, wy: 0.14, semis: 3, arts: [], voiced: true, glide: true },
+    { lbl: 'D (do)',      ms: 80,  x: 0.12, y: 0.18, wy: 0.16, semis: 3, arts: ['stop'], voiced: true, glide: false },
+    { lbl: 'OO',          ms: 180, x: 0.12, y: 0.18, wy: 0.14, semis: 3, arts: [], voiced: true, glide: true },
+    { lbl: '·',           ms: 70,  x: 0.60, y: 0.70, wy: 0.22, semis: 2, arts: [], voiced: false, glide: false },
     // "that"
     { lbl: 'DH (that)',   ms: 95,  x: 0.60, y: 0.70, wy: 0.28, semis: 2, arts: ['f'], voiced: true, glide: false },
-    { lbl: 'AE',          ms: 170, x: 0.62, y: 0.74, wy: 0.14, semis: 1, arts: [], voiced: true, glide: true },
-    { lbl: 'T',           ms: 90,  x: 0.50, y: 0.60, wy: 0.18, semis: 0, arts: ['stop'], voiced: true, glide: false },
-    { lbl: '·',           ms: 160, x: 0.50, y: 0.60, wy: 0.22, semis: 0, arts: [], voiced: false, glide: false }
+    { lbl: 'AE',          ms: 210, x: 0.62, y: 0.74, wy: 0.14, semis: 1, arts: [], voiced: true, glide: true },
+    { lbl: 'T',           ms: 85,  x: 0.50, y: 0.60, wy: 0.18, semis: 0, arts: ['stop'], voiced: true, glide: false },
+    { lbl: '·',           ms: 200, x: 0.50, y: 0.60, wy: 0.22, semis: 0, arts: [], voiced: false, glide: false }
   ],
   wopr: [
     // "would"
-    { lbl: 'W (would)',   ms: 90,  x: 0.12, y: 0.22, wy: 0.14, semis: 3, arts: [], voiced: true, glide: false },
-    { lbl: 'UH',          ms: 110, x: 0.26, y: 0.42, wy: 0.14, semis: 4, arts: [], voiced: true, glide: true },
-    { lbl: 'D',           ms: 80,  x: 0.50, y: 0.40, wy: 0.18, semis: 4, arts: ['stop'], voiced: true, glide: false },
+    { lbl: 'W (would)',   ms: 85,  x: 0.12, y: 0.22, wy: 0.14, semis: 3, arts: [], voiced: true, glide: false },
+    { lbl: 'UH',          ms: 115, x: 0.26, y: 0.42, wy: 0.14, semis: 4, arts: [], voiced: true, glide: true },
+    { lbl: 'D',           ms: 75,  x: 0.50, y: 0.40, wy: 0.18, semis: 4, arts: ['stop'], voiced: true, glide: false },
+    { lbl: '·',           ms: 45,  x: 0.90, y: 0.14, wy: 0.22, semis: 5, arts: [], voiced: false, glide: false },
     // "you"
-    { lbl: 'Y (you)',     ms: 85,  x: 0.90, y: 0.14, wy: 0.14, semis: 5, arts: [], voiced: true, glide: false },
-    { lbl: 'OO',          ms: 120, x: 0.12, y: 0.18, wy: 0.14, semis: 5, arts: [], voiced: true, glide: true },
+    { lbl: 'Y (you)',     ms: 80,  x: 0.90, y: 0.14, wy: 0.14, semis: 5, arts: [], voiced: true, glide: false },
+    { lbl: 'OO',          ms: 130, x: 0.12, y: 0.18, wy: 0.14, semis: 5, arts: [], voiced: true, glide: true },
+    { lbl: '·',           ms: 60,  x: 0.45, y: 0.34, wy: 0.22, semis: 6, arts: [], voiced: false, glide: false },
     // "like"
-    { lbl: 'L (like)',    ms: 90,  x: 0.45, y: 0.34, wy: 0.16, semis: 6, arts: [], voiced: true, glide: true },
-    { lbl: 'AH',          ms: 110, x: 0.32, y: 0.84, wy: 0.14, semis: 6, arts: [], voiced: true, glide: true },
-    { lbl: 'EE',          ms: 95,  x: 0.86, y: 0.22, wy: 0.14, semis: 7, arts: [], voiced: true, glide: true },
-    { lbl: 'K',           ms: 85,  x: 0.60, y: 0.40, wy: 0.18, semis: 6, arts: ['stop'], voiced: true, glide: false },
+    { lbl: 'L (like)',    ms: 85,  x: 0.45, y: 0.34, wy: 0.16, semis: 6, arts: [], voiced: true, glide: true },
+    { lbl: 'AH',          ms: 120, x: 0.32, y: 0.84, wy: 0.14, semis: 6, arts: [], voiced: true, glide: true },
+    { lbl: 'EE',          ms: 100, x: 0.86, y: 0.22, wy: 0.14, semis: 7, arts: [], voiced: true, glide: true },
+    { lbl: 'K',           ms: 80,  x: 0.60, y: 0.40, wy: 0.18, semis: 6, arts: ['stop'], voiced: true, glide: false },
+    { lbl: '·',           ms: 55,  x: 0.30, y: 0.30, wy: 0.22, semis: 5, arts: [], voiced: false, glide: false },
     // "to"
-    { lbl: 'T (to)',      ms: 80,  x: 0.30, y: 0.30, wy: 0.18, semis: 5, arts: ['stop'], voiced: true, glide: false },
+    { lbl: 'T (to)',      ms: 75,  x: 0.30, y: 0.30, wy: 0.18, semis: 5, arts: ['stop'], voiced: true, glide: false },
     { lbl: 'OO',          ms: 100, x: 0.12, y: 0.18, wy: 0.14, semis: 5, arts: [], voiced: true, glide: true },
+    { lbl: '·',           ms: 55,  x: 0.45, y: 0.34, wy: 0.22, semis: 6, arts: [], voiced: false, glide: false },
     // "play"
-    { lbl: 'P (play)',    ms: 85,  x: 0.45, y: 0.34, wy: 0.18, semis: 6, arts: ['stop'], voiced: true, glide: false },
-    { lbl: 'L',           ms: 85,  x: 0.45, y: 0.34, wy: 0.15, semis: 6, arts: [], voiced: true, glide: true },
-    { lbl: 'EH',          ms: 120, x: 0.72, y: 0.58, wy: 0.14, semis: 7, arts: [], voiced: true, glide: true },
-    { lbl: 'EE',          ms: 95,  x: 0.88, y: 0.20, wy: 0.14, semis: 7, arts: [], voiced: true, glide: true },
+    { lbl: 'P (play)',    ms: 80,  x: 0.45, y: 0.34, wy: 0.18, semis: 6, arts: ['stop'], voiced: true, glide: false },
+    { lbl: 'L',           ms: 80,  x: 0.45, y: 0.34, wy: 0.15, semis: 6, arts: [], voiced: true, glide: true },
+    { lbl: 'EH',          ms: 145, x: 0.72, y: 0.58, wy: 0.14, semis: 7, arts: [], voiced: true, glide: true },
+    { lbl: 'EE',          ms: 105, x: 0.88, y: 0.20, wy: 0.14, semis: 7, arts: [], voiced: true, glide: true },
+    { lbl: '·',           ms: 45,  x: 0.40, y: 0.70, wy: 0.22, semis: 6, arts: [], voiced: false, glide: false },
     // "a"
     { lbl: 'UH (a)',      ms: 85,  x: 0.40, y: 0.70, wy: 0.15, semis: 6, arts: [], voiced: true, glide: true },
+    { lbl: '·',           ms: 55,  x: 0.72, y: 0.58, wy: 0.22, semis: 6, arts: [], voiced: false, glide: false },
     // "game?" (question rise)
-    { lbl: 'G (game?)',   ms: 85,  x: 0.72, y: 0.58, wy: 0.16, semis: 6, arts: ['stop'], voiced: true, glide: false },
-    { lbl: 'EH',          ms: 140, x: 0.72, y: 0.58, wy: 0.14, semis: 7, arts: [], voiced: true, glide: true },
-    { lbl: 'EE',          ms: 130, x: 0.88, y: 0.20, wy: 0.14, semis: 10, arts: [], voiced: true, glide: true },
-    { lbl: 'M',           ms: 120, x: 0.76, y: 0.36, wy: 0.16, semis: 11, arts: ['nasal'], voiced: true, glide: true },
-    { lbl: '·',           ms: 160, x: 0.76, y: 0.36, wy: 0.22, semis: 11, arts: [], voiced: false, glide: false }
+    { lbl: 'G (game?)',   ms: 80,  x: 0.72, y: 0.58, wy: 0.16, semis: 6, arts: ['stop'], voiced: true, glide: false },
+    { lbl: 'EH',          ms: 160, x: 0.72, y: 0.58, wy: 0.14, semis: 7, arts: [], voiced: true, glide: true },
+    { lbl: 'EE',          ms: 145, x: 0.88, y: 0.20, wy: 0.14, semis: 10, arts: [], voiced: true, glide: true },
+    { lbl: 'M',           ms: 145, x: 0.76, y: 0.36, wy: 0.16, semis: 11, arts: ['nasal'], voiced: true, glide: true },
+    { lbl: '·',           ms: 200, x: 0.76, y: 0.36, wy: 0.22, semis: 11, arts: [], voiced: false, glide: false }
   ]
 };
 
