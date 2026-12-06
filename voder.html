@@ -549,19 +549,19 @@
       <div class="keys-grid">
         <div class="art-key" data-art="s">
           <span class="k-name">S / Z</span>
-          <span class="k-desc">High frication (ff=145)</span>
+          <span class="k-desc">Frication (fa=3, ff=100)</span>
         </div>
         <div class="art-key" data-art="sh">
           <span class="k-name">SH / ZH</span>
-          <span class="k-desc">Mid frication (ff=85)</span>
+          <span class="k-desc">Mid fric (aa=10, fa=5, ff=50)</span>
         </div>
         <div class="art-key" data-art="f">
           <span class="k-name">F / TH</span>
-          <span class="k-desc">Soft air (aa+fa, ff=115)</span>
+          <span class="k-desc">Soft air (aa=10, fa=3, ff=240)</span>
         </div>
         <div class="art-key" data-art="nasal">
           <span class="k-name">M / N</span>
-          <span class="k-desc">Nasal anti-formant (na=140)</span>
+          <span class="k-desc">Nasal anti-formant (na=8)</span>
         </div>
         <div class="art-key" data-art="stop">
           <span class="k-name">T / K Stop</span>
@@ -936,13 +936,14 @@ function computeTract() {
 
   // Excitation mix from Wrist Bar: top = voiced (ga), bottom = whisper (aa)
   const whisperMix = clamp((state.wristY - 0.1) / 0.8, 0, 1);
-  const voiceMix = 1.0 - whisperMix * 0.92;
+  const voiceMix = 1.0 - whisperMix * 0.94;
   const drive = state.drivePct / 100.0;
 
   let ga = active ? Math.round(v.ga * voiceMix * drive) : 0;
-  let aa = active ? Math.round(90 * whisperMix) : 0;
-  let na = 0, nf = vtFormantHz(250);
-  let fa = 0, ff = 120;
+  let aa = active ? Math.round(18 * whisperMix) : 0;
+  let na = 0, nf = vtFormantHz(270);
+  let fa = 0, ff = 100;
+  let f1 = v.f1, f2 = v.f2, f3 = v.f3, f4 = v.f4;
 
   let pitchHz = state.baseHz * Math.pow(2, state.pitchSemis / 12);
   if (state.arts.has('growl')) {
@@ -950,26 +951,36 @@ function computeTract() {
     ga = Math.round(ga * 1.45);
   }
 
+  // Calibrated to talk.h: frication (fa) is added post-formants in vocaltract.h,
+  // so small values (2..10, or 25 for a 12ms stop burst) balance naturally with ga.
   if (state.arts.has('s')) {
-    fa = 95; ff = 145; ga = Math.round(ga * 0.45);
+    fa = 3; ff = 100; aa = Math.max(aa, 4);
+    ga = Math.round(ga * 0.25);
   }
   if (state.arts.has('sh')) {
-    fa = 100; ff = 85; ga = Math.round(ga * 0.45);
+    fa = 5; ff = 50; aa = Math.max(aa, 10);
+    ga = Math.round(ga * 0.25);
   }
   if (state.arts.has('f')) {
-    aa = Math.max(aa, 110); fa = 45; ff = 115; ga = Math.round(ga * 0.35);
+    fa = 3; ff = 240; aa = Math.max(aa, 10);
+    ga = Math.round(ga * 0.30);
   }
   if (state.arts.has('nasal')) {
-    na = 140; nf = vtFormantHz(280); ga = Math.round(ga * 0.7);
+    na = 8; nf = 14;
+    f1 = 440; f2 = 1280; f3 = 2250;
+    ga = Math.min(ga, 28);
   }
   if (state.arts.has('stop')) {
     const now = performance.now();
     if (now < state.stopBurstUntil) {
-      // Closure
+      // Brief silent closure
       ga = 0; aa = 0; fa = 0;
-    } else {
-      // Plosive burst
-      fa = 120; ff = 110; aa = 95;
+    } else if (now < state.stopBurstUntil + 16) {
+      // Crisp 16ms plosive burst (talk.h uses fa=30, ff=90 for ~10-15ms)
+      ga = 0; fa = 24; ff = 90; aa = 12;
+    } else if (now < state.stopBurstUntil + 45) {
+      // Aspiration tail
+      ga = Math.round(ga * 0.3); fa = 0; aa = 14;
     }
   }
 
@@ -978,10 +989,10 @@ function computeTract() {
   t[2]  = vtPitchHz(pitchHz); // gp
   t[3]  = state.vp; // vp
   t[4]  = state.vr; // vr
-  t[5]  = vtFormantHz(v.f1); // f1
-  t[6]  = vtFormantHz(v.f2); // f2
-  t[7]  = vtFormantHz(v.f3); // f3
-  t[8]  = vtFormantHz(v.f4); // f4
+  t[5]  = vtFormantHz(f1); // f1
+  t[6]  = vtFormantHz(f2); // f2
+  t[7]  = vtFormantHz(f3); // f3
+  t[8]  = vtFormantHz(f4); // f4
   t[9]  = clamp(na, 0, 255); // na
   t[10] = clamp(nf, 0, 255); // nf
   t[11] = clamp(fa, 0, 255); // fa
@@ -1227,7 +1238,7 @@ setInterval(() => {
   if (state.audioCtx && (state.hold || state.wristActive || state.ribbonActive || state.arts.size > 0 || state.demoActive)) {
     sendFrame();
   }
-}, 25);
+}, 12);
 
 // ============================================================================
 // 5. Guided UI Demo Player (animates controls so users see how to play words)
