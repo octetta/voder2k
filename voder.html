@@ -1,0 +1,1093 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Chip's VocalTract — Touch Voder</title>
+<style>
+  :root {
+    --bg: #0f1116;
+    --panel: #181c24;
+    --panel-border: #2a3140;
+    --text: #e6ebf5;
+    --muted: #8b95a8;
+    --accent: #4cc9f0;
+    --accent2: #f72585;
+    --accent3: #80ed99;
+    --warn: #ffb703;
+  }
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-touch-callout: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--text);
+    font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    touch-action: none;
+  }
+  .app {
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    height: 100vh;
+    height: 100dvh;
+    padding: 10px;
+    gap: 10px;
+  }
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: 10px;
+    padding: 8px 14px;
+  }
+  .title-group {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+  }
+  h1 {
+    margin: 0;
+    font-size: 1.05rem;
+    letter-spacing: 0.03em;
+  }
+  .sub {
+    font-size: 0.78rem;
+    color: var(--muted);
+  }
+  .controls-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  button, select {
+    background: #232936;
+    color: var(--text);
+    border: 1px solid var(--panel-border);
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-size: 0.85rem;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  button.primary {
+    background: var(--accent);
+    color: #081018;
+    font-weight: 700;
+    border-color: var(--accent);
+  }
+  button.active {
+    background: var(--accent3);
+    color: #081018;
+    font-weight: 700;
+    border-color: var(--accent3);
+  }
+  .main-grid {
+    display: grid;
+    grid-template-columns: 1.25fr 0.85fr 1.1fr;
+    gap: 10px;
+    min-height: 0;
+  }
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: 12px;
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-height: 0;
+  }
+  .panel-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+  }
+  /* Vowel XY Pad */
+  .xy-pad {
+    position: relative;
+    flex: 1;
+    min-height: 160px;
+    background: radial-gradient(circle at 50% 50%, #1e2533 0%, #12161f 100%);
+    border: 1px solid #30394c;
+    border-radius: 10px;
+    overflow: hidden;
+    touch-action: none;
+    cursor: crosshair;
+  }
+  .xy-grid-line {
+    position: absolute;
+    background: rgba(255,255,255,0.05);
+    pointer-events: none;
+  }
+  .vowel-mark {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: rgba(230, 235, 245, 0.55);
+    padding: 4px 8px;
+    border-radius: 999px;
+    background: rgba(15, 17, 22, 0.55);
+    border: 1px solid rgba(255,255,255,0.08);
+    pointer-events: none;
+  }
+  .xy-puck {
+    position: absolute;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    transform: translate(-50%, -50%);
+    background: rgba(76, 201, 240, 0.25);
+    border: 2px solid var(--accent);
+    box-shadow: 0 0 18px rgba(76, 201, 240, 0.5);
+    pointer-events: none;
+  }
+
+  /* Excitation / Wrist Bar + Vibrato */
+  .excitation-col {
+    display: grid;
+    grid-template-rows: 1fr auto;
+    gap: 10px;
+    min-height: 0;
+  }
+  .wrist-pad {
+    position: relative;
+    flex: 1;
+    min-height: 130px;
+    background: linear-gradient(180deg, rgba(76,201,240,0.14) 0%, rgba(24,28,36,0.9) 55%, rgba(247,37,133,0.16) 100%);
+    border: 1px solid #30394c;
+    border-radius: 10px;
+    overflow: hidden;
+    touch-action: none;
+  }
+  .wrist-label {
+    position: absolute;
+    left: 10px;
+    right: 10px;
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.72rem;
+    color: var(--muted);
+    pointer-events: none;
+  }
+  .wrist-label.top { top: 8px; color: var(--accent); }
+  .wrist-label.mid { top: 50%; transform: translateY(-50%); }
+  .wrist-label.bot { bottom: 8px; color: var(--accent2); }
+  .wrist-puck {
+    position: absolute;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    transform: translate(-50%, -50%);
+    background: rgba(255, 255, 255, 0.2);
+    border: 2px solid #fff;
+    pointer-events: none;
+  }
+
+  .sliders-box {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .slider-item {
+    background: #131720;
+    border: 1px solid #262e3d;
+    border-radius: 8px;
+    padding: 6px 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .slider-item label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.72rem;
+    color: var(--muted);
+  }
+  .slider-item input[type="range"] {
+    width: 100%;
+    accent-color: var(--accent);
+    touch-action: pan-x;
+  }
+
+  /* Consonant / Articulation Keys */
+  .keys-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+    flex: 1;
+  }
+  .art-key {
+    background: #1f2533;
+    border: 1px solid #323c52;
+    border-radius: 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 10px 6px;
+    text-align: center;
+    touch-action: none;
+    transition: transform 0.05s, background 0.08s;
+  }
+  .art-key .k-name {
+    font-size: 1.05rem;
+    font-weight: 700;
+  }
+  .art-key .k-desc {
+    font-size: 0.7rem;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+  .art-key.pressed {
+    background: rgba(247, 37, 133, 0.28);
+    border-color: var(--accent2);
+    transform: scale(0.97);
+    box-shadow: 0 0 14px rgba(247, 37, 133, 0.35);
+  }
+
+  /* Pitch Ribbon */
+  .ribbon-panel {
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: 12px;
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .pitch-ribbon {
+    position: relative;
+    height: 76px;
+    background: #12161f;
+    border: 1px solid #30394c;
+    border-radius: 10px;
+    overflow: hidden;
+    touch-action: none;
+    cursor: ew-resize;
+  }
+  .ribbon-ticks {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    pointer-events: none;
+  }
+  .ribbon-tick {
+    flex: 1;
+    border-right: 1px solid rgba(255,255,255,0.07);
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    padding-bottom: 5px;
+    font-size: 0.7rem;
+    color: var(--muted);
+  }
+  .ribbon-tick.root {
+    background: rgba(76, 201, 240, 0.06);
+    color: var(--accent);
+    font-weight: 700;
+  }
+  .ribbon-cursor {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 4px;
+    background: var(--accent3);
+    box-shadow: 0 0 12px var(--accent3);
+    transform: translateX(-50%);
+    pointer-events: none;
+  }
+
+  /* 13-byte Readout */
+  .bytes-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    justify-content: space-between;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.74rem;
+    color: var(--muted);
+  }
+  .byte-pill {
+    background: #12161f;
+    border: 1px solid #262e3d;
+    border-radius: 6px;
+    padding: 3px 6px;
+    min-width: 58px;
+    text-align: center;
+  }
+  .byte-pill b {
+    color: var(--text);
+  }
+
+  @media (max-width: 900px) {
+    .main-grid {
+      grid-template-columns: 1fr 1fr;
+    }
+    .keys-panel {
+      grid-column: span 2;
+    }
+    .keys-grid {
+      grid-template-columns: repeat(3, 1fr);
+    }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="title-group">
+      <h1>Chip's VocalTract — Touch Voder</h1>
+      <span class="sub">20 kHz CORDIC Formant Synth (<code>vocaltract.h</code>)</span>
+    </div>
+    <div class="controls-bar">
+      <button id="btnAudio" class="primary">Start Audio</button>
+      <button id="btnHold">Hold Voice: OFF</button>
+      <select id="selScale" title="Pitch Ribbon Quantization">
+        <option value="free">Pitch: Continuous</option>
+        <option value="chromatic">Pitch: Chromatic</option>
+        <option value="pentatonic" selected>Pitch: Minor Pentatonic</option>
+        <option value="major">Pitch: Major</option>
+      </select>
+      <select id="selOctave">
+        <option value="55">Base: A1 (55 Hz)</option>
+        <option value="110" selected>Base: A2 (110 Hz)</option>
+        <option value="220">Base: A3 (220 Hz)</option>
+      </select>
+    </div>
+  </header>
+
+  <div class="main-grid">
+    <!-- 1. Vowel XY Pad -->
+    <div class="panel">
+      <div class="panel-header">
+        <span>Vowel Tract XY (F1 / F2)</span>
+        <span id="lblVowel">AH</span>
+      </div>
+      <div id="xyPad" class="xy-pad">
+        <div class="xy-grid-line" style="left:50%;top:0;bottom:0;width:1px;"></div>
+        <div class="xy-grid-line" style="top:50%;left:0;right:0;height:1px;"></div>
+        <div class="vowel-mark" style="left:12%;top:18%;">OO</div>
+        <div class="vowel-mark" style="left:14%;top:64%;">OH</div>
+        <div class="vowel-mark" style="left:32%;top:84%;">AH</div>
+        <div class="vowel-mark" style="left:72%;top:58%;">EH</div>
+        <div class="vowel-mark" style="left:90%;top:14%;">EE</div>
+        <div id="xyPuck" class="xy-puck" style="left:32%;top:84%;"></div>
+      </div>
+    </div>
+
+    <!-- 2. Excitation / Wrist Bar & Mod Sliders -->
+    <div class="panel excitation-col">
+      <div style="display:flex;flex-direction:column;gap:8px;min-height:0;">
+        <div class="panel-header">
+          <span>Wrist Bar (Voice ↔ Whisper)</span>
+          <span id="lblExcite">Idle</span>
+        </div>
+        <div id="wristPad" class="wrist-pad">
+          <div class="wrist-label top"><span>VOICED (ga)</span><span>▲</span></div>
+          <div class="wrist-label mid"><span>MIX / BREATHY</span></div>
+          <div class="wrist-label bot"><span>WHISPER (aa)</span><span>▼</span></div>
+          <div id="wristPuck" class="wrist-puck" style="left:50%;top:22%;"></div>
+        </div>
+      </div>
+      <div class="sliders-box">
+        <div class="slider-item">
+          <label><span>Vibrato Depth (vp)</span><span id="valVp">12</span></label>
+          <input id="rngVp" type="range" min="0" max="48" value="12">
+        </div>
+        <div class="slider-item">
+          <label><span>Vibrato Rate (vr)</span><span id="valVr">66</span></label>
+          <input id="rngVr" type="range" min="10" max="160" value="66">
+        </div>
+        <div class="slider-item">
+          <label><span>Glide (ms)</span><span id="valGlide">14</span></label>
+          <input id="rngGlide" type="range" min="2" max="120" value="14">
+        </div>
+        <div class="slider-item">
+          <label><span>Drive (ga %)</span><span id="valDrive">100</span></label>
+          <input id="rngDrive" type="range" min="40" max="180" value="100">
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. Voder Consonant / Articulation Keys -->
+    <div class="panel keys-panel">
+      <div class="panel-header">
+        <span>Voder Articulation Keys (Multi-Touch)</span>
+        <span>fa / ff / na / nf</span>
+      </div>
+      <div class="keys-grid">
+        <div class="art-key" data-art="s">
+          <span class="k-name">S / Z</span>
+          <span class="k-desc">High frication (ff=145)</span>
+        </div>
+        <div class="art-key" data-art="sh">
+          <span class="k-name">SH / ZH</span>
+          <span class="k-desc">Mid frication (ff=85)</span>
+        </div>
+        <div class="art-key" data-art="f">
+          <span class="k-name">F / TH</span>
+          <span class="k-desc">Soft air (aa+fa, ff=115)</span>
+        </div>
+        <div class="art-key" data-art="nasal">
+          <span class="k-name">M / N</span>
+          <span class="k-desc">Nasal anti-formant (na=140)</span>
+        </div>
+        <div class="art-key" data-art="stop">
+          <span class="k-name">T / K Stop</span>
+          <span class="k-desc">Closure → burst</span>
+        </div>
+        <div class="art-key" data-art="growl">
+          <span class="k-name">Growl</span>
+          <span class="k-desc">Sub-pitch + overdrive</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. Pitch Ribbon + 13-byte Readout -->
+  <div class="ribbon-panel">
+    <div class="panel-header">
+      <span>Pitch Ribbon (gp: 1/48 Octave Steps)</span>
+      <span id="lblPitch">110.0 Hz (gp=100)</span>
+    </div>
+    <div id="pitchRibbon" class="pitch-ribbon">
+      <div id="ribbonTicks" class="ribbon-ticks"></div>
+      <div id="ribbonCursor" class="ribbon-cursor" style="left:25%;"></div>
+    </div>
+    <div id="bytesBar" class="bytes-bar"></div>
+  </div>
+</div>
+
+<script>
+// ============================================================================
+// 1. Inline AudioWorkletProcessor: Exact 20 kHz VocalTract.h 32-bit Integer DSP
+// ============================================================================
+const WORKLET_CODE = `
+const VT_SAMPLE_RATE = 20000;
+const VT_FRAME_BUFFERS = 8;
+const VT_NUM_PARAMS = 13;
+const VT_LFSR_TAPS = 0x80061000 >>> 0;
+const VT_TUNE = 0x66920000 >>> 0;
+const ST_WAIT = 0, ST_FINAL = 1, ST_SET = 2, ST_STEPFRAME = 3, ST_STEP = 4;
+
+const CORDIC_DELTA = new Uint32Array([
+  0x4B901476, 0x27ECE16D, 0x14444750, 0x0A2C350C, 0x05175F85, 0x028BD879,
+  0x0145F154, 0x00A2F94D, 0x00517CBB, 0x0028BE60, 0x00145F30, 0x000A2F98,
+  0x80000000
+]);
+
+function sar(v, n) {
+  return ((v | 0) >> (n & 31)) >>> 0;
+}
+
+function parity(v) {
+  v = v >>> 0;
+  v ^= v >>> 16;
+  v ^= v >>> 8;
+  v ^= v >>> 4;
+  v &= 0xF;
+  return (0x6996 >>> v) & 1;
+}
+
+class VocalTractProcessor extends AudioWorkletProcessor {
+  constructor() {
+    super();
+    this.attenuation = 0;
+    this.pace = 100;
+    this.slotP = Array.from({ length: VT_FRAME_BUFFERS }, () => new Uint8Array(VT_NUM_PARAMS));
+    this.slotStep = new Uint32Array(VT_FRAME_BUFFERS);
+    this.index = 0;
+
+    this.cur = new Uint32Array(VT_NUM_PARAMS);
+    this.next = new Uint32Array(VT_NUM_PARAMS);
+    this.pstep = new Uint32Array(VT_NUM_PARAMS);
+
+    this.lfsr = 1;
+    this.vphase = 0;
+    this.gphase = 0;
+    this.fphase = 0;
+    this.fx = new Uint32Array(4);
+    this.fy = new Uint32Array(4);
+    this.nx = 0;
+    this.x = 0;
+
+    this.st = ST_WAIT;
+    this.idx = 0;
+    this.stepSize = 0;
+    this.stepAcc = 0;
+    this.frameIndex = 0;
+
+    this.sineTab = new Uint16Array(2049);
+    this.antilogTab = new Uint16Array(2048);
+    for (let i = 0; i <= 2048; i++) {
+      this.sineTab[i] = Math.round(65535.0 * Math.sin(i * (Math.PI / 2.0) / 2048.0));
+    }
+    for (let i = 0; i < 2048; i++) {
+      this.antilogTab[i] = Math.round((Math.pow(2.0, i / 2048.0) - 1.0) * 65536.0);
+    }
+
+    this.resamplePhase = 0;
+    this.prevSample = 0;
+    this.curSample = 0;
+
+    this.port.onmessage = (e) => {
+      const msg = e.data;
+      if (msg && msg.type === 'frame') {
+        this.tryGo(msg.tract, msg.time);
+      }
+    };
+  }
+
+  antilog(t1) {
+    const frac = (t1 >>> 17) & 0x7FF;
+    const whole = t1 >>> 28;
+    const t2 = (this.antilogTab[frac] | 0x00010000) >>> 0;
+    return (t2 << whole) >>> 0;
+  }
+
+  sine(t1, t2) {
+    t2 = t2 >>> 19;
+    const nz = (t2 & 0x1000) !== 0;
+    const c = (t2 & 0x0800) !== 0;
+    if (c) t2 = (0 - t2) >>> 0;
+    let w = this.sineTab[t2 & 0xFFF];
+    if (nz) w = (0 - w) >>> 0;
+    t2 = (w << 15) >>> 0;
+    const m = t1 >>> 17;
+    const ms = (t2 | 0) >> 15;
+    return Math.imul(m, ms) >>> 0;
+  }
+
+  mult(t1, t2) {
+    const m = t1 >>> 17;
+    const ms = (t2 | 0) >> 15;
+    return Math.imul(m, ms) >>> 0;
+  }
+
+  cordic(x, y, a) {
+    let t1, t2;
+    x = sar(x, 1); t1 = sar(x, 3); x = (x + t1) >>> 0; t1 = sar(x, 4); x = (x + t1) >>> 0;
+    y = sar(y, 1); t1 = sar(y, 3); y = (y + t1) >>> 0; t1 = sar(y, 4); y = (y + t1) >>> 0;
+    t1 = x; x = (x - y) >>> 0; y = (y + t1) >>> 0;
+    let c = (a >>> 0) < 0x80000000;
+    a = (a - 0x80000000) >>> 0;
+    for (let k = 1; k <= 13; k++) {
+      if (k > 1) c = (a >>> 31) !== 0;
+      t1 = sar(y, k);
+      t2 = sar(x, k);
+      if (c) {
+        x = (x + t1) >>> 0;
+        y = (y - t2) >>> 0;
+        a = (a + CORDIC_DELTA[k - 1]) >>> 0;
+      } else {
+        x = (x - t1) >>> 0;
+        y = (y + t2) >>> 0;
+        a = (a - CORDIC_DELTA[k - 1]) >>> 0;
+      }
+    }
+    return [x, y];
+  }
+
+  tryGo(tract, time) {
+    const i = this.index;
+    if (this.slotStep[i] !== 0) {
+      // Queue full: drop oldest-pending or skip to keep real-time latency low
+      return false;
+    }
+    this.slotP[i].set(tract);
+    let steps = Math.trunc((time * 100) / this.pace);
+    if (steps < 2) steps = 2;
+    this.slotStep[i] = (0x01000000 / steps) >>> 0;
+    this.index = (i + 1) & (VT_FRAME_BUFFERS - 1);
+    return true;
+  }
+
+  frameTick() {
+    switch (this.st) {
+      case ST_WAIT: {
+        const ss = this.slotStep[this.frameIndex] & 0x00FFFFFF;
+        this.idx = 0;
+        if (ss) {
+          this.stepSize = (ss + 1) >>> 0;
+          this.stepAcc = this.stepSize;
+          this.st = ST_SET;
+        } else {
+          this.st = ST_FINAL;
+        }
+        break;
+      }
+      case ST_FINAL:
+        this.cur[this.idx] = this.next[this.idx];
+        if (++this.idx === VT_NUM_PARAMS) this.st = ST_WAIT;
+        break;
+      case ST_SET: {
+        const i = this.idx;
+        const nw = (this.slotP[this.frameIndex][i] << 24) >>> 0;
+        const t2 = this.next[i];
+        this.cur[i] = t2;
+        this.next[i] = nw;
+        const c = nw < t2;
+        let t1 = (nw - t2) >>> 0;
+        if (c) t1 = (0 - t1) >>> 0;
+        for (let k = 0; k < 8; k++) {
+          const cc = (t1 >>> 31) !== 0;
+          t1 = (t1 << 1) >>> 0;
+          if (cc) t1 = (t1 + this.stepSize) >>> 0;
+        }
+        this.pstep[i] = c ? ((0 - t1) >>> 0) : t1;
+        if (++this.idx === VT_NUM_PARAMS) this.st = ST_STEPFRAME;
+        break;
+      }
+      case ST_STEPFRAME:
+        this.idx = 0;
+        this.st = ST_STEP;
+        break;
+      case ST_STEP:
+        this.cur[this.idx] = (this.cur[this.idx] + this.pstep[this.idx]) >>> 0;
+        if (++this.idx === VT_NUM_PARAMS) {
+          this.stepAcc = (this.stepAcc + this.stepSize) >>> 0;
+          if (this.stepAcc & 0x01000000) {
+            this.slotStep[this.frameIndex] = 0;
+            this.frameIndex = (this.frameIndex + 1) & (VT_FRAME_BUFFERS - 1);
+            this.st = ST_WAIT;
+          } else {
+            this.st = ST_STEPFRAME;
+          }
+        }
+        break;
+    }
+  }
+
+  vtStep() {
+    this.x = sar(this.x, this.attenuation);
+    const out = this.x | 0;
+
+    for (let i = 0; i < 3; i++) {
+      this.lfsr = ((this.lfsr << 1) | parity(this.lfsr & VT_LFSR_TAPS)) >>> 0;
+    }
+
+    let t1 = this.mult(this.cur[0], this.lfsr); // VT_AA
+    let x = sar(t1, 8);
+
+    this.vphase = (this.vphase + (this.cur[4] >>> 10)) >>> 0; // VT_VR
+    t1 = this.sine(this.cur[3], this.vphase); // VT_VP
+    t1 = (t1 + this.cur[2]) >>> 0; // VT_GP
+
+    t1 = t1 >>> 2;
+    let t2 = t1 >>> 2; t1 = (t1 + t2) >>> 0;
+    t2 = t1 >>> 4; t1 = (t1 + t2) >>> 0;
+    t2 = t1 >>> 8; t1 = (t1 + t2) >>> 0;
+    t1 = (t1 + VT_TUNE) >>> 0;
+    this.gphase = (this.gphase + this.antilog(t1)) >>> 0;
+
+    t2 = (this.antilog(this.gphase) - 0x40000000) >>> 0;
+    t1 = this.sine(this.cur[1], t2); // VT_GA
+    x = (x + sar(t1, 6)) >>> 0;
+
+    let y = 0;
+    for (let k = 0; k < 4; k++) {
+      x = (x + this.fx[k]) >>> 0;
+      y = (y + this.fy[k]) >>> 0;
+      const res = this.cordic(x, y, this.cur[5 + k]); // VT_F1..F4
+      x = res[0];
+      y = res[1];
+      this.fx[k] = x;
+      this.fy[k] = y;
+    }
+
+    this.nx = (this.nx + x) >>> 0;
+    const nres = this.cordic(x, y, this.cur[10]); // VT_NF
+    t1 = this.mult(this.cur[9], nres[0]); // VT_NA
+    x = this.nx;
+    this.nx = (0 - t1) >>> 0;
+
+    t1 = sar(this.lfsr, 3); this.fphase = (this.fphase + t1) >>> 0;
+    t1 = sar(t1, 1); this.fphase = (this.fphase + t1) >>> 0;
+    this.fphase = (this.fphase + (this.cur[12] >>> 1)) >>> 0; // VT_FF
+    t1 = this.sine(this.cur[11], this.fphase); // VT_FA
+    x = (x + t1) >>> 0;
+
+    this.x = x;
+    this.frameTick();
+    return out;
+  }
+
+  process(inputs, outputs) {
+    const out = outputs[0][0];
+    if (!out) return true;
+    const step = VT_SAMPLE_RATE / sampleRate;
+    for (let i = 0; i < out.length; i++) {
+      this.resamplePhase += step;
+      while (this.resamplePhase >= 1.0) {
+        this.resamplePhase -= 1.0;
+        this.prevSample = this.curSample;
+        this.curSample = this.vtStep() / 2147483648.0;
+      }
+      out[i] = this.prevSample + (this.curSample - this.prevSample) * this.resamplePhase;
+    }
+    return true;
+  }
+}
+
+registerProcessor('vocal-tract-processor', VocalTractProcessor);
+`;
+
+// ============================================================================
+// 2. Voder UI State & Vowel Interpolation (from vt_demo.c)
+// ============================================================================
+const VOWELS = [
+  { name: 'OO', x: 0.12, y: 0.18, f1: 300, f2: 870,  f3: 2240, f4: 3500, ga: 34 },
+  { name: 'OH', x: 0.14, y: 0.64, f1: 570, f2: 840,  f3: 2410, f4: 3500, ga: 24 },
+  { name: 'AH', x: 0.32, y: 0.84, f1: 730, f2: 1090, f3: 2440, f4: 3500, ga: 30 },
+  { name: 'EH', x: 0.72, y: 0.58, f1: 530, f2: 1840, f3: 2480, f4: 3500, ga: 80 },
+  { name: 'EE', x: 0.90, y: 0.14, f1: 270, f2: 2290, f3: 3010, f4: 3500, ga: 130 },
+];
+
+const SCALES = {
+  free: null,
+  chromatic: [0,1,2,3,4,5,6,7,8,9,10,11,12],
+  pentatonic: [0,3,5,7,10,12,15,17,19,22,24],
+  major: [0,2,4,5,7,9,11,12,14,16,17,19,21,23,24]
+};
+const NOTE_NAMES = ['A','A#','B','C','C#','D','D#','E','F','F#','G','G#'];
+
+const state = {
+  audioCtx: null,
+  node: null,
+  hold: false,
+  xy: { x: 0.32, y: 0.84 },
+  wristActive: false,
+  wristY: 0.22,   // 0 = pure voiced, 1 = pure whisper
+  wristX: 0.5,
+  ribbonActive: false,
+  pitchSemis: 0,  // relative to baseHz, 0..24
+  baseHz: 110,
+  vp: 12,
+  vr: 66,
+  glideMs: 14,
+  drivePct: 100,
+  arts: new Set(),
+  stopBurstUntil: 0,
+  tract: new Uint8Array(13),
+};
+
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+const vtFormantHz = (hz) => clamp(Math.round(hz / 19.53125), 0, 255);
+const vtPitchHz = (hz) => clamp(Math.round(100.5 + 48.0 * Math.log2(hz / 110.0)), 0, 255);
+
+function interpVowel(x, y) {
+  let wSum = 0, f1 = 0, f2 = 0, f3 = 0, f4 = 0, ga = 0;
+  let nearest = VOWELS[0], bestD = 1e9;
+  for (const v of VOWELS) {
+    const dx = x - v.x, dy = y - v.y;
+    const d2 = dx * dx + dy * dy;
+    if (d2 < bestD) { bestD = d2; nearest = v; }
+    const w = 1.0 / (d2 + 0.015);
+    wSum += w;
+    f1 += w * v.f1;
+    f2 += w * v.f2;
+    f3 += w * v.f3;
+    f4 += w * v.f4;
+    ga += w * v.ga;
+  }
+  return {
+    name: nearest.name,
+    f1: f1 / wSum, f2: f2 / wSum, f3: f3 / wSum, f4: f4 / wSum, ga: ga / wSum
+  };
+}
+
+function computeTract() {
+  const v = interpVowel(state.xy.x, state.xy.y);
+  document.getElementById('lblVowel').textContent = v.name;
+
+  const active = state.hold || state.wristActive || state.ribbonActive || state.arts.size > 0;
+  const t = state.tract;
+
+  // Excitation mix from Wrist Bar: top = voiced (ga), bottom = whisper (aa)
+  const whisperMix = clamp((state.wristY - 0.1) / 0.8, 0, 1);
+  const voiceMix = 1.0 - whisperMix * 0.92;
+  const drive = state.drivePct / 100.0;
+
+  let ga = active ? Math.round(v.ga * voiceMix * drive) : 0;
+  let aa = active ? Math.round(90 * whisperMix) : 0;
+  let na = 0, nf = vtFormantHz(250);
+  let fa = 0, ff = 120;
+
+  let pitchHz = state.baseHz * Math.pow(2, state.pitchSemis / 12);
+  if (state.arts.has('growl')) {
+    pitchHz *= 0.5;
+    ga = Math.round(ga * 1.45);
+  }
+
+  if (state.arts.has('s')) {
+    fa = 95; ff = 145; ga = Math.round(ga * 0.45);
+  }
+  if (state.arts.has('sh')) {
+    fa = 100; ff = 85; ga = Math.round(ga * 0.45);
+  }
+  if (state.arts.has('f')) {
+    aa = Math.max(aa, 110); fa = 45; ff = 115; ga = Math.round(ga * 0.35);
+  }
+  if (state.arts.has('nasal')) {
+    na = 140; nf = vtFormantHz(280); ga = Math.round(ga * 0.7);
+  }
+  if (state.arts.has('stop')) {
+    const now = performance.now();
+    if (now < state.stopBurstUntil) {
+      // Closure
+      ga = 0; aa = 0; fa = 0;
+    } else {
+      // Plosive burst
+      fa = 120; ff = 110; aa = 95;
+    }
+  }
+
+  t[0]  = clamp(aa, 0, 255); // aa
+  t[1]  = clamp(ga, 0, 255); // ga
+  t[2]  = vtPitchHz(pitchHz); // gp
+  t[3]  = state.vp; // vp
+  t[4]  = state.vr; // vr
+  t[5]  = vtFormantHz(v.f1); // f1
+  t[6]  = vtFormantHz(v.f2); // f2
+  t[7]  = vtFormantHz(v.f3); // f3
+  t[8]  = vtFormantHz(v.f4); // f4
+  t[9]  = clamp(na, 0, 255); // na
+  t[10] = clamp(nf, 0, 255); // nf
+  t[11] = clamp(fa, 0, 255); // fa
+  t[12] = clamp(ff, 0, 255); // ff
+
+  document.getElementById('lblPitch').textContent = `${pitchHz.toFixed(1)} Hz (gp=${t[2]})`;
+  document.getElementById('lblExcite').textContent = active
+    ? (whisperMix > 0.6 ? 'Whisper' : (whisperMix > 0.2 ? 'Breathy' : 'Voiced'))
+    : 'Idle';
+  renderBytes();
+}
+
+const BYTE_NAMES = ['aa','ga','gp','vp','vr','f1','f2','f3','f4','na','nf','fa','ff'];
+function renderBytes() {
+  const bar = document.getElementById('bytesBar');
+  if (!bar.children.length) {
+    bar.innerHTML = BYTE_NAMES.map((n, i) => `<div class="byte-pill">${n}: <b id="b_${i}">0</b></div>`).join('');
+  }
+  for (let i = 0; i < 13; i++) {
+    document.getElementById(`b_${i}`).textContent = state.tract[i];
+  }
+}
+
+function sendFrame() {
+  computeTract();
+  if (state.node) {
+    const timeUnits = Math.max(2, Math.round(state.glideMs / 0.7));
+    state.node.port.postMessage({ type: 'frame', tract: state.tract, time: timeUnits });
+  }
+}
+
+// ============================================================================
+// 3. Audio Init & Periodic Control Tick
+// ============================================================================
+async function ensureAudio() {
+  if (state.audioCtx) {
+    if (state.audioCtx.state === 'suspended') await state.audioCtx.resume();
+    return;
+  }
+  const ctx = new (window.AudioContext || window.webkitAudioContext)();
+  const blob = new Blob([WORKLET_CODE], { type: 'application/javascript' });
+  const url = URL.createObjectURL(blob);
+  await ctx.audioWorklet.addModule(url);
+  URL.revokeObjectURL(url);
+
+  const node = new AudioWorkletNode(ctx, 'vocal-tract-processor', {
+    numberOfInputs: 0,
+    numberOfOutputs: 1,
+    outputChannelCount: [1]
+  });
+  node.connect(ctx.destination);
+  state.audioCtx = ctx;
+  state.node = node;
+
+  const btn = document.getElementById('btnAudio');
+  btn.textContent = 'Audio Running';
+  btn.classList.remove('primary');
+  btn.classList.add('active');
+  sendFrame();
+}
+
+document.getElementById('btnAudio').addEventListener('click', ensureAudio);
+document.getElementById('btnHold').addEventListener('click', async () => {
+  await ensureAudio();
+  state.hold = !state.hold;
+  const btn = document.getElementById('btnHold');
+  btn.textContent = `Hold Voice: ${state.hold ? 'ON' : 'OFF'}`;
+  btn.classList.toggle('active', state.hold);
+  sendFrame();
+});
+
+// ============================================================================
+// 4. Multi-Touch Pointer Handlers & Touch Context-Menu Suppression
+// ============================================================================
+document.addEventListener('contextmenu', (e) => e.preventDefault(), { passive: false });
+
+function bindPad(el, onMove, onUp) {
+  let activeId = null;
+  const update = (e) => {
+    const r = el.getBoundingClientRect();
+    const nx = clamp((e.clientX - r.left) / r.width, 0, 1);
+    const ny = clamp((e.clientY - r.top) / r.height, 0, 1);
+    onMove(nx, ny);
+  };
+  el.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    ensureAudio();
+    activeId = e.pointerId;
+    try { el.setPointerCapture(e.pointerId); } catch (_) {}
+    update(e);
+  });
+  el.addEventListener('pointermove', (e) => {
+    if (e.pointerId !== activeId) return;
+    e.preventDefault();
+    update(e);
+  });
+  const end = (e) => {
+    if (e.pointerId !== activeId) return;
+    activeId = null;
+    if (onUp) onUp();
+  };
+  el.addEventListener('pointerup', end);
+  el.addEventListener('pointercancel', end);
+  el.addEventListener('lostpointercapture', end);
+}
+
+// Vowel XY Pad
+const xyPuck = document.getElementById('xyPuck');
+bindPad(document.getElementById('xyPad'), (nx, ny) => {
+  state.xy.x = nx;
+  state.xy.y = ny;
+  xyPuck.style.left = `${nx * 100}%`;
+  xyPuck.style.top = `${ny * 100}%`;
+  sendFrame();
+});
+
+// Wrist Bar
+const wristPuck = document.getElementById('wristPuck');
+bindPad(document.getElementById('wristPad'), (nx, ny) => {
+  state.wristActive = true;
+  state.wristX = nx;
+  state.wristY = ny;
+  wristPuck.style.left = `${nx * 100}%`;
+  wristPuck.style.top = `${ny * 100}%`;
+  sendFrame();
+}, () => {
+  state.wristActive = false;
+  sendFrame();
+});
+
+// Pitch Ribbon
+const ribbonTicks = document.getElementById('ribbonTicks');
+const ribbonCursor = document.getElementById('ribbonCursor');
+function renderRibbonTicks() {
+  const scaleName = document.getElementById('selScale').value;
+  const scale = SCALES[scaleName] || SCALES.chromatic;
+  ribbonTicks.innerHTML = scale.map((s) => {
+    const name = NOTE_NAMES[s % 12];
+    const isRoot = (s % 12) === 0;
+    return `<div class="ribbon-tick ${isRoot ? 'root' : ''}">${name}</div>`;
+  }).join('');
+}
+renderRibbonTicks();
+document.getElementById('selScale').addEventListener('change', renderRibbonTicks);
+document.getElementById('selOctave').addEventListener('change', (e) => {
+  state.baseHz = Number(e.target.value);
+  sendFrame();
+});
+
+bindPad(document.getElementById('pitchRibbon'), (nx) => {
+  state.ribbonActive = true;
+  const scaleName = document.getElementById('selScale').value;
+  let semis = nx * 24.0;
+  let cursorPct = nx * 100;
+  if (scaleName !== 'free') {
+    const scale = SCALES[scaleName];
+    const idx = clamp(Math.floor(nx * scale.length), 0, scale.length - 1);
+    semis = scale[idx];
+    cursorPct = ((idx + 0.5) / scale.length) * 100;
+  }
+  state.pitchSemis = semis;
+  ribbonCursor.style.left = `${cursorPct}%`;
+  sendFrame();
+}, () => {
+  state.ribbonActive = false;
+  sendFrame();
+});
+
+// Consonant / Articulation Keys (true multi-touch)
+document.querySelectorAll('.art-key').forEach((keyEl) => {
+  const art = keyEl.dataset.art;
+  const pointers = new Set();
+  keyEl.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    ensureAudio();
+    try { keyEl.setPointerCapture(e.pointerId); } catch (_) {}
+    pointers.add(e.pointerId);
+    state.arts.add(art);
+    if (art === 'stop') state.stopBurstUntil = performance.now() + 45;
+    keyEl.classList.add('pressed');
+    sendFrame();
+  });
+  const release = (e) => {
+    if (!pointers.has(e.pointerId)) return;
+    pointers.delete(e.pointerId);
+    if (pointers.size === 0) {
+      state.arts.delete(art);
+      keyEl.classList.remove('pressed');
+      sendFrame();
+    }
+  };
+  keyEl.addEventListener('pointerup', release);
+  keyEl.addEventListener('pointercancel', release);
+  keyEl.addEventListener('lostpointercapture', release);
+});
+
+// Sliders
+const bindRange = (id, lblId, key) => {
+  const el = document.getElementById(id);
+  el.addEventListener('input', () => {
+    state[key] = Number(el.value);
+    document.getElementById(lblId).textContent = el.value;
+    sendFrame();
+  });
+};
+bindRange('rngVp', 'valVp', 'vp');
+bindRange('rngVr', 'valVr', 'vr');
+bindRange('rngGlide', 'valGlide', 'glideMs');
+bindRange('rngDrive', 'valDrive', 'drivePct');
+
+// Periodic frame refresh while active (handles vibrato / stop burst transitions)
+setInterval(() => {
+  if (state.audioCtx && (state.hold || state.wristActive || state.ribbonActive || state.arts.size > 0)) {
+    sendFrame();
+  }
+}, 25);
+
+computeTract();
+</script>
+</body>
+</html>
