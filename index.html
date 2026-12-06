@@ -1091,6 +1091,9 @@ const state = {
   keyVoiceActive: false,
   keyPitchActive: false,
   prevWristYBeforeShift: null,
+  demoActive: false,
+  demoLabel: '',
+  demoF3: 0,
   pitchSemis: 0,  // relative to baseHz, 0..24
   baseHz: 110,
   vp: 2,
@@ -1143,7 +1146,7 @@ function computeTract() {
   let aa = active ? Math.round(18 * whisperMix) : 0;
   let na = 0, nf = vtFormantHz(270);
   let fa = 0, ff = 100;
-  let f1 = v.f1, f2 = v.f2, f3 = v.f3, f4 = v.f4;
+  let f1 = v.f1, f2 = v.f2, f3 = state.demoF3 || v.f3, f4 = v.f4;
 
   let pitchHz = state.baseHz * Math.pow(2, state.pitchSemis / 12);
   // Scale ga down slightly at higher pitches so CORDIC resonators don't 32-bit wrap-around on EH/EE
@@ -1157,16 +1160,16 @@ function computeTract() {
   // Calibrated to talk.h: frication (fa) is added post-formants in vocaltract.h,
   // so small values (2..10, or 25 for a 12ms stop burst) balance naturally with ga.
   if (state.arts.has('s')) {
-    fa = 3; ff = 100; aa = Math.max(aa, 4);
-    ga = Math.round(ga * 0.25);
+    fa = 3; ff = 105; aa = Math.max(aa, 4);
+    ga = whisperMix > 0.6 ? 0 : Math.round(ga * 0.55);
   }
   if (state.arts.has('sh')) {
     fa = 5; ff = 50; aa = Math.max(aa, 10);
-    ga = Math.round(ga * 0.25);
+    ga = whisperMix > 0.6 ? 0 : Math.round(ga * 0.45);
   }
   if (state.arts.has('f')) {
     fa = 3; ff = 240; aa = Math.max(aa, 10);
-    ga = Math.round(ga * 0.30);
+    ga = whisperMix > 0.6 ? 0 : Math.round(ga * 0.50);
   }
   if (state.arts.has('nasal')) {
     na = 8; nf = 14;
@@ -1685,7 +1688,7 @@ const DEMOS = {
     { lbl: 'V (F+voice)', ms: 130, x: 0.16, y: 0.62, wy: 0.30, semis: 3, arts: ['f'], voiced: true, glide: false },
     { lbl: 'OH',          ms: 190, x: 0.14, y: 0.64, wy: 0.12, semis: 7, arts: [], voiced: true, glide: true },
     { lbl: 'D (stop)',    ms: 95,  x: 0.72, y: 0.58, wy: 0.14, semis: 5, arts: ['stop'], voiced: true, glide: false },
-    { lbl: 'ER',          ms: 260, x: 0.48, y: 0.50, wy: 0.14, semis: 2, arts: [], voiced: true, glide: true },
+    { lbl: 'ER',          ms: 260, x: 0.48, y: 0.50, wy: 0.14, semis: 2, arts: [], voiced: true, glide: true, f3: 1650 },
     { lbl: '·',           ms: 120, x: 0.48, y: 0.50, wy: 0.22, semis: 2, arts: [], voiced: false, glide: false }
   ],
   computer: [
@@ -1696,7 +1699,7 @@ const DEMOS = {
     { lbl: 'Y (EE)',      ms: 85,  x: 0.90, y: 0.14, wy: 0.14, semis: 7, arts: [], voiced: true, glide: true },
     { lbl: 'OO',          ms: 170, x: 0.12, y: 0.18, wy: 0.14, semis: 7, arts: [], voiced: true, glide: true },
     { lbl: 'T (stop)',    ms: 95,  x: 0.66, y: 0.54, wy: 0.18, semis: 5, arts: ['stop'], voiced: true, glide: false },
-    { lbl: 'ER',          ms: 230, x: 0.48, y: 0.50, wy: 0.15, semis: 3, arts: [], voiced: true, glide: true },
+    { lbl: 'ER',          ms: 230, x: 0.48, y: 0.50, wy: 0.15, semis: 3, arts: [], voiced: true, glide: true, f3: 1650 },
     { lbl: '·',           ms: 120, x: 0.48, y: 0.50, wy: 0.22, semis: 3, arts: [], voiced: false, glide: false }
   ],
   yesno: [
@@ -1748,7 +1751,7 @@ const DEMOS = {
     { lbl: 'Y (EE)',      ms: 80,  x: 0.90, y: 0.14, wy: 0.14, semis: 7, arts: [], voiced: true, glide: true },
     { lbl: 'OO',          ms: 185, x: 0.12, y: 0.18, wy: 0.14, semis: 6, arts: [], voiced: true, glide: true },
     { lbl: 'T',           ms: 85,  x: 0.66, y: 0.54, wy: 0.18, semis: 4, arts: ['stop'], voiced: true, glide: false },
-    { lbl: 'ER',          ms: 280, x: 0.48, y: 0.50, wy: 0.15, semis: 1, arts: [], voiced: true, glide: true },
+    { lbl: 'ER',          ms: 280, x: 0.48, y: 0.50, wy: 0.15, semis: 1, arts: [], voiced: true, glide: true, f3: 1650 },
     { lbl: '·',           ms: 180, x: 0.48, y: 0.50, wy: 0.22, semis: 1, arts: [], voiced: false, glide: false }
   ],
   hal: [
@@ -1760,7 +1763,7 @@ const DEMOS = {
     // "sorry"
     { lbl: 'S (sorry)',   ms: 125, x: 0.24, y: 0.66, wy: 0.90, semis: 5, arts: ['s'], voiced: true, glide: false },
     { lbl: 'OH',          ms: 175, x: 0.14, y: 0.64, wy: 0.14, semis: 6, arts: [], voiced: true, glide: true },
-    { lbl: 'R',           ms: 110, x: 0.44, y: 0.52, wy: 0.16, semis: 5, arts: [], voiced: true, glide: true },
+    { lbl: 'R',           ms: 110, x: 0.44, y: 0.52, wy: 0.16, semis: 5, arts: [], voiced: true, glide: true, f3: 1500 },
     { lbl: 'EE',          ms: 165, x: 0.90, y: 0.14, wy: 0.14, semis: 4, arts: [], voiced: true, glide: true },
     { lbl: '·',           ms: 80,  x: 0.72, y: 0.58, wy: 0.22, semis: 5, arts: [], voiced: false, glide: false },
     // "Dave,"
@@ -1828,7 +1831,7 @@ const DEMOS = {
   falken: [
     // "Greetings,"
     { lbl: 'G (Greetings)', ms: 85,  x: 0.90, y: 0.14, wy: 0.16, semis: 5, arts: ['stop'], voiced: true, glide: false },
-    { lbl: 'R',             ms: 85,  x: 0.44, y: 0.52, wy: 0.14, semis: 5, arts: [], voiced: true, glide: true },
+    { lbl: 'R',             ms: 85,  x: 0.44, y: 0.52, wy: 0.14, semis: 5, arts: [], voiced: true, glide: true, f3: 1500 },
     { lbl: 'EE',            ms: 150, x: 0.90, y: 0.14, wy: 0.14, semis: 7, arts: [], voiced: true, glide: true },
     { lbl: 'T',             ms: 80,  x: 0.80, y: 0.34, wy: 0.18, semis: 6, arts: ['stop'], voiced: true, glide: false },
     { lbl: 'IH',            ms: 105, x: 0.80, y: 0.34, wy: 0.14, semis: 5, arts: [], voiced: true, glide: true },
@@ -1842,7 +1845,7 @@ const DEMOS = {
     { lbl: 'F',             ms: 90,  x: 0.72, y: 0.58, wy: 0.85, semis: 6, arts: ['f'], voiced: true, glide: false },
     { lbl: 'EH',            ms: 155, x: 0.72, y: 0.58, wy: 0.14, semis: 7, arts: [], voiced: true, glide: true },
     { lbl: 'S',             ms: 110, x: 0.60, y: 0.54, wy: 0.88, semis: 6, arts: ['s'], voiced: true, glide: false },
-    { lbl: 'ER',            ms: 130, x: 0.48, y: 0.50, wy: 0.15, semis: 5, arts: [], voiced: true, glide: true },
+    { lbl: 'ER',            ms: 130, x: 0.48, y: 0.50, wy: 0.15, semis: 5, arts: [], voiced: true, glide: true, f3: 1650 },
     { lbl: '·',             ms: 55,  x: 0.72, y: 0.58, wy: 0.22, semis: 5, arts: [], voiced: false, glide: false },
     // "Falken"
     { lbl: 'F (Falken)',    ms: 95,  x: 0.16, y: 0.62, wy: 0.85, semis: 5, arts: ['f'], voiced: true, glide: false },
@@ -1855,17 +1858,19 @@ const DEMOS = {
   ],
   daisy: [
     // "Dai-sy," (D5 -> B4)
-    { lbl: 'D (Dai-)',  ms: 80,  x: 0.72, y: 0.58, wy: 0.16, semis: 14, arts: ['stop'], voiced: true, glide: false },
-    { lbl: 'EH',        ms: 220, x: 0.72, y: 0.58, wy: 0.14, semis: 14, arts: [], voiced: true, glide: true },
-    { lbl: 'EE',        ms: 160, x: 0.88, y: 0.20, wy: 0.14, semis: 14, arts: [], voiced: true, glide: true },
-    { lbl: 'Z (-sy)',   ms: 100, x: 0.88, y: 0.18, wy: 0.42, semis: 11, arts: ['s'], voiced: true, glide: true },
-    { lbl: 'EE',        ms: 340, x: 0.90, y: 0.14, wy: 0.14, semis: 11, arts: [], voiced: true, glide: true },
+    { lbl: 'D (Dai-)',  ms: 75,  x: 0.72, y: 0.58, wy: 0.16, semis: 14, arts: ['stop'], voiced: true, glide: false },
+    { lbl: 'EH',        ms: 210, x: 0.72, y: 0.58, wy: 0.14, semis: 14, arts: [], voiced: true, glide: true },
+    { lbl: 'EE',        ms: 150, x: 0.88, y: 0.20, wy: 0.14, semis: 14, arts: [], voiced: true, glide: true },
+    { lbl: 'Z (-sy)',   ms: 95,  x: 0.88, y: 0.18, wy: 0.30, semis: 11, arts: ['s'], voiced: true, glide: true },
+    { lbl: 'EE',        ms: 310, x: 0.90, y: 0.14, wy: 0.14, semis: 11, arts: [], voiced: true, glide: true },
+    { lbl: '·',         ms: 55,  x: 0.72, y: 0.58, wy: 0.22, semis: 7,  arts: [], voiced: false, glide: false },
     // "Dai-sy," (G4 -> D4)
-    { lbl: 'D (Dai-)',  ms: 80,  x: 0.72, y: 0.58, wy: 0.16, semis: 7, arts: ['stop'], voiced: true, glide: false },
-    { lbl: 'EH',        ms: 220, x: 0.72, y: 0.58, wy: 0.14, semis: 7, arts: [], voiced: true, glide: true },
-    { lbl: 'EE',        ms: 160, x: 0.88, y: 0.20, wy: 0.14, semis: 7, arts: [], voiced: true, glide: true },
-    { lbl: 'Z (-sy)',   ms: 100, x: 0.88, y: 0.18, wy: 0.42, semis: 2, arts: ['s'], voiced: true, glide: true },
-    { lbl: 'EE',        ms: 340, x: 0.90, y: 0.14, wy: 0.14, semis: 2, arts: [], voiced: true, glide: true },
+    { lbl: 'D (Dai-)',  ms: 75,  x: 0.72, y: 0.58, wy: 0.16, semis: 7, arts: ['stop'], voiced: true, glide: false },
+    { lbl: 'EH',        ms: 210, x: 0.72, y: 0.58, wy: 0.14, semis: 7, arts: [], voiced: true, glide: true },
+    { lbl: 'EE',        ms: 150, x: 0.88, y: 0.20, wy: 0.14, semis: 7, arts: [], voiced: true, glide: true },
+    { lbl: 'Z (-sy)',   ms: 95,  x: 0.88, y: 0.18, wy: 0.30, semis: 2, arts: ['s'], voiced: true, glide: true },
+    { lbl: 'EE',        ms: 310, x: 0.90, y: 0.14, wy: 0.14, semis: 2, arts: [], voiced: true, glide: true },
+    { lbl: '·',         ms: 65,  x: 0.80, y: 0.34, wy: 0.22, semis: 4, arts: [], voiced: false, glide: false },
     // "give me your" (E4 - F#4 - G4)
     { lbl: 'G (give)',  ms: 75,  x: 0.80, y: 0.34, wy: 0.16, semis: 4, arts: ['stop'], voiced: true, glide: false },
     { lbl: 'IH',        ms: 150, x: 0.80, y: 0.34, wy: 0.14, semis: 4, arts: [], voiced: true, glide: true },
@@ -1876,8 +1881,8 @@ const DEMOS = {
     // "an-swer" (E4 - G4)
     { lbl: 'AE (an-)',  ms: 190, x: 0.62, y: 0.74, wy: 0.14, semis: 4, arts: [], voiced: true, glide: true },
     { lbl: 'N',         ms: 80,  x: 0.56, y: 0.58, wy: 0.16, semis: 4, arts: ['nasal'], voiced: true, glide: true },
-    { lbl: 'S (-swer)', ms: 90,  x: 0.48, y: 0.50, wy: 0.82, semis: 7, arts: ['s'], voiced: true, glide: false },
-    { lbl: 'ER',        ms: 210, x: 0.48, y: 0.50, wy: 0.14, semis: 7, arts: [], voiced: true, glide: true },
+    { lbl: 'S (-swer)', ms: 90,  x: 0.48, y: 0.50, wy: 0.85, semis: 7, arts: ['s'], voiced: true, glide: false },
+    { lbl: 'ER',        ms: 210, x: 0.48, y: 0.50, wy: 0.14, semis: 7, arts: [], voiced: true, glide: true, f3: 1650 },
     // "do" (D4)
     { lbl: 'D (do)',    ms: 80,  x: 0.12, y: 0.18, wy: 0.16, semis: 2, arts: ['stop'], voiced: true, glide: false },
     { lbl: 'OO',        ms: 480, x: 0.12, y: 0.18, wy: 0.14, semis: 2, arts: [], voiced: true, glide: true },
@@ -1909,7 +1914,7 @@ const DEMOS = {
     { lbl: 'S',           ms: 95,  x: 0.72, y: 0.58, wy: 0.88, semis: 7,  arts: ['s'], voiced: true, glide: false },
     { lbl: '·',           ms: 45,  x: 0.48, y: 0.50, wy: 0.22, semis: 10, arts: [], voiced: false, glide: false },
     { lbl: 'T (-ter-)',   ms: 80,  x: 0.48, y: 0.50, wy: 0.18, semis: 10, arts: ['stop'], voiced: true, glide: false },
-    { lbl: 'ER',          ms: 170, x: 0.48, y: 0.50, wy: 0.14, semis: 10, arts: ['growl'], voiced: true, glide: true },
+    { lbl: 'ER',          ms: 170, x: 0.48, y: 0.50, wy: 0.14, semis: 10, arts: ['growl'], voiced: true, glide: true, f3: 1650 },
     { lbl: '·',           ms: 45,  x: 0.80, y: 0.34, wy: 0.22, semis: 7,  arts: [], voiced: false, glide: false },
     { lbl: 'M (-mi-)',    ms: 95,  x: 0.80, y: 0.34, wy: 0.14, semis: 7,  arts: ['nasal', 'growl'], voiced: true, glide: false },
     { lbl: 'IH',          ms: 130, x: 0.80, y: 0.34, wy: 0.14, semis: 7,  arts: ['growl'], voiced: true, glide: true },
@@ -1937,6 +1942,7 @@ function stopDemo() {
   demoRaf = null;
   state.demoActive = false;
   state.demoLabel = '';
+  state.demoF3 = 0;
   setArtVisuals([]);
   const btn = document.getElementById('btnDemo');
   btn.textContent = '▶ Demo';
@@ -1963,6 +1969,7 @@ async function runDemo() {
   const applyStepStart = (s) => {
     state.demoActive = s.voiced;
     state.demoLabel = s.lbl;
+    state.demoF3 = s.f3 || 0;
     if (s.arts.includes('stop')) state.stopBurstUntil = performance.now() + 42;
     setArtVisuals(s.arts);
     if (!s.glide) {
