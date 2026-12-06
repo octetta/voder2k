@@ -128,6 +128,17 @@
     display: inline-block;
     vertical-align: middle;
   }
+  .powered-by {
+    font-size: 0.78rem;
+    font-style: italic;
+    font-weight: 400;
+    color: var(--muted);
+  }
+  .vt-mono {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.82rem;
+    font-style: normal;
+  }
   h1 a {
     color: inherit;
     text-decoration: underline dotted var(--accent);
@@ -651,10 +662,10 @@
             <text x="106" y="0" font-family="'Arial Black', Impact, system-ui, sans-serif" font-weight="900" font-size="22" letter-spacing="1" fill="#ffb703">2K</text>
           </g>
         </svg>
-        <span>powered by</span>
-        <a href="https://obex.parallax.com/?s=Vocal+Tract" target="_blank" rel="noopener noreferrer" title="Parallax OBEX — VocalTract by Chip Gracey">Chip's VocalTrack</a>
+        <span class="powered-by">powered by</span>
+        <a href="https://obex.parallax.com/?s=Vocal+Tract" target="_blank" rel="noopener noreferrer" title="Parallax OBEX — VocalTract by Chip Gracey"><span class="powered-by">Chip's</span> <span class="vt-mono">VocalTrack</span></a>
       </h1>
-      <span class="sub">20 kHz CORDIC Formant Synth (<code>vocaltract.h</code>) · <a href="https://github.com/octetta/voder2k" target="_blank" rel="noopener noreferrer">GitHub</a> · v0.1.2</span>
+      <span class="sub">20 kHz CORDIC Formant Synth (<code>vocaltract.h</code>) · <a href="https://github.com/octetta/voder2k" target="_blank" rel="noopener noreferrer">GitHub</a> · v0.1.3</span>
     </div>
     <div class="controls-bar">
       <button id="btnAudio" class="primary">Start Audio</button>
