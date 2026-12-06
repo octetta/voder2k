@@ -471,6 +471,12 @@
         <option value="yesno">Demo: Yes / No</option>
         <option value="vowels">Demo: A-E-I-O-U</option>
       </select>
+      <select id="selDemoSpeed" title="Demo Speed">
+        <option value="0.45">0.45× Learn</option>
+        <option value="0.7">0.7× Slow</option>
+        <option value="1" selected>1.0×</option>
+        <option value="1.35">1.35× Fast</option>
+      </select>
       <button id="btnDemo">▶ Demo</button>
       <button id="btnTune" class="tune-toggle" title="Show/Hide Tune & Mod Sliders">⚙ Tune</button>
       <select id="selScale" title="Pitch Ribbon Quantization">
@@ -1245,52 +1251,52 @@ setInterval(() => {
 // ============================================================================
 const DEMOS = {
   hello: [
-    { lbl: 'H (whisper)', ms: 110, x: 0.70, y: 0.56, wy: 0.95, semis: 5, arts: [], voiced: true },
-    { lbl: 'EH',          ms: 170, x: 0.72, y: 0.58, wy: 0.14, semis: 5, arts: [], voiced: true },
-    { lbl: 'L',           ms: 110, x: 0.45, y: 0.34, wy: 0.18, semis: 7, arts: [], voiced: true },
-    { lbl: 'OH',          ms: 160, x: 0.14, y: 0.64, wy: 0.14, semis: 7, arts: [], voiced: true },
-    { lbl: 'OO',          ms: 230, x: 0.12, y: 0.18, wy: 0.16, semis: 4, arts: [], voiced: true },
-    { lbl: '·',           ms: 120, x: 0.12, y: 0.18, wy: 0.22, semis: 4, arts: [], voiced: false }
+    { lbl: 'H (whisper)', ms: 110, x: 0.70, y: 0.56, wy: 0.95, semis: 5, arts: [], voiced: true, glide: false },
+    { lbl: 'EH',          ms: 170, x: 0.72, y: 0.58, wy: 0.14, semis: 5, arts: [], voiced: true, glide: true },
+    { lbl: 'L',           ms: 110, x: 0.45, y: 0.34, wy: 0.18, semis: 7, arts: [], voiced: true, glide: true },
+    { lbl: 'OH',          ms: 160, x: 0.14, y: 0.64, wy: 0.14, semis: 7, arts: [], voiced: true, glide: true },
+    { lbl: 'OO',          ms: 230, x: 0.12, y: 0.18, wy: 0.16, semis: 4, arts: [], voiced: true, glide: true },
+    { lbl: '·',           ms: 120, x: 0.12, y: 0.18, wy: 0.22, semis: 4, arts: [], voiced: false, glide: false }
   ],
   voder: [
-    { lbl: 'V (F+voice)', ms: 130, x: 0.16, y: 0.62, wy: 0.30, semis: 3, arts: ['f'], voiced: true },
-    { lbl: 'OH',          ms: 190, x: 0.14, y: 0.64, wy: 0.12, semis: 7, arts: [], voiced: true },
-    { lbl: 'D (stop)',    ms: 95,  x: 0.72, y: 0.58, wy: 0.14, semis: 5, arts: ['stop'], voiced: true },
-    { lbl: 'ER',          ms: 260, x: 0.48, y: 0.50, wy: 0.14, semis: 2, arts: [], voiced: true },
-    { lbl: '·',           ms: 120, x: 0.48, y: 0.50, wy: 0.22, semis: 2, arts: [], voiced: false }
+    { lbl: 'V (F+voice)', ms: 130, x: 0.16, y: 0.62, wy: 0.30, semis: 3, arts: ['f'], voiced: true, glide: false },
+    { lbl: 'OH',          ms: 190, x: 0.14, y: 0.64, wy: 0.12, semis: 7, arts: [], voiced: true, glide: true },
+    { lbl: 'D (stop)',    ms: 95,  x: 0.72, y: 0.58, wy: 0.14, semis: 5, arts: ['stop'], voiced: true, glide: false },
+    { lbl: 'ER',          ms: 260, x: 0.48, y: 0.50, wy: 0.14, semis: 2, arts: [], voiced: true, glide: true },
+    { lbl: '·',           ms: 120, x: 0.48, y: 0.50, wy: 0.22, semis: 2, arts: [], voiced: false, glide: false }
   ],
   computer: [
-    { lbl: 'K (stop)',    ms: 95,  x: 0.32, y: 0.84, wy: 0.18, semis: 0, arts: ['stop'], voiced: true },
-    { lbl: 'AH',          ms: 120, x: 0.32, y: 0.84, wy: 0.14, semis: 0, arts: [], voiced: true },
-    { lbl: 'M (nasal)',   ms: 120, x: 0.14, y: 0.24, wy: 0.14, semis: 2, arts: ['nasal'], voiced: true },
-    { lbl: 'P (stop)',    ms: 95,  x: 0.86, y: 0.16, wy: 0.18, semis: 7, arts: ['stop'], voiced: true },
-    { lbl: 'Y (EE)',      ms: 85,  x: 0.90, y: 0.14, wy: 0.14, semis: 7, arts: [], voiced: true },
-    { lbl: 'OO',          ms: 170, x: 0.12, y: 0.18, wy: 0.14, semis: 7, arts: [], voiced: true },
-    { lbl: 'T (stop)',    ms: 95,  x: 0.66, y: 0.54, wy: 0.18, semis: 5, arts: ['stop'], voiced: true },
-    { lbl: 'ER',          ms: 230, x: 0.48, y: 0.50, wy: 0.15, semis: 3, arts: [], voiced: true },
-    { lbl: '·',           ms: 120, x: 0.48, y: 0.50, wy: 0.22, semis: 3, arts: [], voiced: false }
+    { lbl: 'K (stop)',    ms: 95,  x: 0.32, y: 0.84, wy: 0.18, semis: 0, arts: ['stop'], voiced: true, glide: false },
+    { lbl: 'AH',          ms: 120, x: 0.32, y: 0.84, wy: 0.14, semis: 0, arts: [], voiced: true, glide: true },
+    { lbl: 'M (nasal)',   ms: 120, x: 0.14, y: 0.24, wy: 0.14, semis: 2, arts: ['nasal'], voiced: true, glide: true },
+    { lbl: 'P (stop)',    ms: 95,  x: 0.86, y: 0.16, wy: 0.18, semis: 7, arts: ['stop'], voiced: true, glide: false },
+    { lbl: 'Y (EE)',      ms: 85,  x: 0.90, y: 0.14, wy: 0.14, semis: 7, arts: [], voiced: true, glide: true },
+    { lbl: 'OO',          ms: 170, x: 0.12, y: 0.18, wy: 0.14, semis: 7, arts: [], voiced: true, glide: true },
+    { lbl: 'T (stop)',    ms: 95,  x: 0.66, y: 0.54, wy: 0.18, semis: 5, arts: ['stop'], voiced: true, glide: false },
+    { lbl: 'ER',          ms: 230, x: 0.48, y: 0.50, wy: 0.15, semis: 3, arts: [], voiced: true, glide: true },
+    { lbl: '·',           ms: 120, x: 0.48, y: 0.50, wy: 0.22, semis: 3, arts: [], voiced: false, glide: false }
   ],
   yesno: [
-    { lbl: 'Y (EE)',      ms: 90,  x: 0.90, y: 0.14, wy: 0.14, semis: 3, arts: [], voiced: true },
-    { lbl: 'EH',          ms: 160, x: 0.72, y: 0.58, wy: 0.14, semis: 7, arts: [], voiced: true },
-    { lbl: 'S',           ms: 160, x: 0.72, y: 0.58, wy: 0.88, semis: 7, arts: ['s'], voiced: true },
-    { lbl: '·',           ms: 150, x: 0.14, y: 0.64, wy: 0.20, semis: 5, arts: [], voiced: false },
-    { lbl: 'N (nasal)',   ms: 120, x: 0.14, y: 0.64, wy: 0.14, semis: 5, arts: ['nasal'], voiced: true },
-    { lbl: 'OH',          ms: 180, x: 0.14, y: 0.64, wy: 0.14, semis: 3, arts: [], voiced: true },
-    { lbl: 'OO',          ms: 180, x: 0.12, y: 0.18, wy: 0.16, semis: 0, arts: [], voiced: true },
-    { lbl: '·',           ms: 120, x: 0.12, y: 0.18, wy: 0.22, semis: 0, arts: [], voiced: false }
+    { lbl: 'Y (EE)',      ms: 90,  x: 0.90, y: 0.14, wy: 0.14, semis: 3, arts: [], voiced: true, glide: false },
+    { lbl: 'EH',          ms: 160, x: 0.72, y: 0.58, wy: 0.14, semis: 7, arts: [], voiced: true, glide: true },
+    { lbl: 'S',           ms: 160, x: 0.72, y: 0.58, wy: 0.88, semis: 7, arts: ['s'], voiced: true, glide: true },
+    { lbl: '·',           ms: 150, x: 0.14, y: 0.64, wy: 0.20, semis: 5, arts: [], voiced: false, glide: false },
+    { lbl: 'N (nasal)',   ms: 120, x: 0.14, y: 0.64, wy: 0.14, semis: 5, arts: ['nasal'], voiced: true, glide: false },
+    { lbl: 'OH',          ms: 180, x: 0.14, y: 0.64, wy: 0.14, semis: 3, arts: [], voiced: true, glide: true },
+    { lbl: 'OO',          ms: 180, x: 0.12, y: 0.18, wy: 0.16, semis: 0, arts: [], voiced: true, glide: true },
+    { lbl: '·',           ms: 120, x: 0.12, y: 0.18, wy: 0.22, semis: 0, arts: [], voiced: false, glide: false }
   ],
   vowels: [
-    { lbl: 'AH', ms: 260, x: 0.32, y: 0.84, wy: 0.14, semis: 0,  arts: [], voiced: true },
-    { lbl: 'EH', ms: 260, x: 0.72, y: 0.58, wy: 0.14, semis: 3,  arts: [], voiced: true },
-    { lbl: 'EE', ms: 260, x: 0.90, y: 0.14, wy: 0.14, semis: 7,  arts: [], voiced: true },
-    { lbl: 'OH', ms: 260, x: 0.14, y: 0.64, wy: 0.14, semis: 10, arts: [], voiced: true },
-    { lbl: 'OO', ms: 300, x: 0.12, y: 0.18, wy: 0.14, semis: 12, arts: [], voiced: true },
-    { lbl: '·',  ms: 140, x: 0.12, y: 0.18, wy: 0.22, semis: 12, arts: [], voiced: false }
+    { lbl: 'AH', ms: 260, x: 0.32, y: 0.84, wy: 0.14, semis: 0,  arts: [], voiced: true, glide: false },
+    { lbl: 'EH', ms: 260, x: 0.72, y: 0.58, wy: 0.14, semis: 3,  arts: [], voiced: true, glide: true },
+    { lbl: 'EE', ms: 260, x: 0.90, y: 0.14, wy: 0.14, semis: 7,  arts: [], voiced: true, glide: true },
+    { lbl: 'OH', ms: 260, x: 0.14, y: 0.64, wy: 0.14, semis: 10, arts: [], voiced: true, glide: true },
+    { lbl: 'OO', ms: 300, x: 0.12, y: 0.18, wy: 0.14, semis: 12, arts: [], voiced: true, glide: true },
+    { lbl: '·',  ms: 140, x: 0.12, y: 0.18, wy: 0.22, semis: 12, arts: [], voiced: false, glide: false }
   ]
 };
 
-let demoTimer = null;
+let demoRaf = null;
 function setArtVisuals(artsList) {
   state.arts.clear();
   for (const a of artsList) state.arts.add(a);
@@ -1300,9 +1306,9 @@ function setArtVisuals(artsList) {
 }
 
 function stopDemo() {
-  if (!state.demoActive && !demoTimer) return;
-  clearTimeout(demoTimer);
-  demoTimer = null;
+  if (!state.demoActive && !demoRaf) return;
+  if (demoRaf) cancelAnimationFrame(demoRaf);
+  demoRaf = null;
   state.demoActive = false;
   state.demoLabel = '';
   setArtVisuals([]);
@@ -1313,7 +1319,7 @@ function stopDemo() {
 }
 
 async function runDemo() {
-  if (state.demoActive || demoTimer) {
+  if (state.demoActive || demoRaf) {
     stopDemo();
     return;
   }
@@ -1321,42 +1327,74 @@ async function runDemo() {
   const key = document.getElementById('selDemo').value;
   const seq = DEMOS[key] || DEMOS.hello;
   let idx = 0;
+  let stepStart = performance.now();
+  let from = { x: state.xy.x, y: state.xy.y, wy: state.wristY, semis: state.pitchSemis };
 
   const btn = document.getElementById('btnDemo');
   btn.textContent = '■ Stop';
   btn.classList.add('active');
 
-  const step = () => {
-    if (idx >= seq.length) {
-      stopDemo();
-      return;
-    }
-    const s = seq[idx++];
+  const applyStepStart = (s) => {
     state.demoActive = s.voiced;
     state.demoLabel = s.lbl;
-    state.xy.x = s.x;
-    state.xy.y = s.y;
-    state.wristY = s.wy;
-    state.pitchSemis = s.semis;
-
-    xyPuck.style.left = `${s.x * 100}%`;
-    xyPuck.style.top = `${s.y * 100}%`;
-    wristPuck.style.left = `50%`;
-    wristPuck.style.top = `${s.wy * 100}%`;
-    ribbonCursor.style.left = `${clamp((s.semis / 24) * 100, 2, 98)}%`;
-
-    if (s.arts.includes('stop')) state.stopBurstUntil = performance.now() + 48;
+    if (s.arts.includes('stop')) state.stopBurstUntil = performance.now() + 42;
     setArtVisuals(s.arts);
-    sendFrame();
-
-    demoTimer = setTimeout(step, s.ms);
+    if (!s.glide) {
+      from = { x: s.x, y: s.y, wy: s.wy, semis: s.semis };
+    }
   };
-  step();
+
+  applyStepStart(seq[0]);
+
+  const tick = (now) => {
+    const speed = Number(document.getElementById('selDemoSpeed').value) || 1;
+    const s = seq[idx];
+    const dur = s.ms / speed;
+    let u = clamp((now - stepStart) / dur, 0, 1);
+
+    if (u >= 1) {
+      from = { x: s.x, y: s.y, wy: s.wy, semis: s.semis };
+      idx++;
+      if (idx >= seq.length) {
+        stopDemo();
+        return;
+      }
+      stepStart = now;
+      applyStepStart(seq[idx]);
+      u = 0;
+    }
+
+    const cur = seq[idx];
+    // Smooth ease-in-out over the first 75% of a gliding step
+    const t = cur.glide ? clamp(u / 0.75, 0, 1) : 1;
+    const ease = t * t * (3 - 2 * t);
+
+    const x = from.x + (cur.x - from.x) * ease;
+    const y = from.y + (cur.y - from.y) * ease;
+    const wy = from.wy + (cur.wy - from.wy) * ease;
+    const semis = from.semis + (cur.semis - from.semis) * ease;
+
+    state.xy.x = x;
+    state.xy.y = y;
+    state.wristY = wy;
+    state.pitchSemis = semis;
+
+    xyPuck.style.left = `${x * 100}%`;
+    xyPuck.style.top = `${y * 100}%`;
+    wristPuck.style.left = `50%`;
+    wristPuck.style.top = `${wy * 100}%`;
+    ribbonCursor.style.left = `${clamp((semis / 24) * 100, 2, 98)}%`;
+
+    sendFrame();
+    demoRaf = requestAnimationFrame(tick);
+  };
+
+  demoRaf = requestAnimationFrame(tick);
 }
 
 document.getElementById('btnDemo').addEventListener('click', runDemo);
 document.getElementById('selDemo').addEventListener('change', () => {
-  if (state.demoActive) {
+  if (state.demoActive || demoRaf) {
     stopDemo();
     runDemo();
   }
