@@ -9,12 +9,59 @@
     --bg: #0f1116;
     --panel: #181c24;
     --panel-border: #2a3140;
+    --surface: #12161f;
+    --surface-2: #1f2533;
+    --control-bg: #232936;
+    --pad-border: #30394c;
     --text: #e6ebf5;
     --muted: #8b95a8;
     --accent: #4cc9f0;
     --accent2: #f72585;
     --accent3: #80ed99;
     --warn: #ffb703;
+  }
+  body.light {
+    --bg: #eef2f7;
+    --panel: #ffffff;
+    --panel-border: #cfd8e3;
+    --surface: #f5f7fa;
+    --surface-2: #e7edf5;
+    --control-bg: #e9eff7;
+    --pad-border: #bcc7d6;
+    --text: #16202e;
+    --muted: #5a677a;
+    --accent: #0284c7;
+    --accent2: #db2777;
+    --accent3: #16a34a;
+    --warn: #d97706;
+  }
+  body.light button.primary,
+  body.light button.active {
+    color: #ffffff;
+  }
+  body.light .xy-pad {
+    background: radial-gradient(circle at 50% 50%, #ffffff 0%, #e7edf5 100%);
+  }
+  body.light .xy-grid-line {
+    background: rgba(22, 32, 46, 0.08);
+  }
+  body.light .vowel-mark {
+    color: rgba(22, 32, 46, 0.72);
+    background: rgba(255, 255, 255, 0.8);
+    border-color: rgba(22, 32, 46, 0.14);
+  }
+  body.light .wrist-pad {
+    background: linear-gradient(180deg, rgba(2,132,199,0.16) 0%, #f5f7fa 55%, rgba(219,39,119,0.16) 100%);
+  }
+  body.light .wrist-puck {
+    background: rgba(22, 32, 46, 0.18);
+    border-color: #16202e;
+  }
+  body.light .ribbon-tick {
+    border-right-color: rgba(22, 32, 46, 0.1);
+  }
+  body.light .ribbon-tick.root {
+    background: rgba(2, 132, 199, 0.09);
   }
   * {
     box-sizing: border-box;
@@ -82,7 +129,7 @@
     gap: 8px;
   }
   button, select {
-    background: #232936;
+    background: var(--control-bg);
     color: var(--text);
     border: 1px solid var(--panel-border);
     border-radius: 8px;
@@ -216,8 +263,8 @@
     gap: 8px;
   }
   .slider-item {
-    background: #131720;
-    border: 1px solid #262e3d;
+    background: var(--surface);
+    border: 1px solid var(--panel-border);
     border-radius: 8px;
     padding: 6px 8px;
     display: flex;
@@ -244,8 +291,8 @@
     flex: 1;
   }
   .art-key {
-    background: #1f2533;
-    border: 1px solid #323c52;
+    background: var(--surface-2);
+    border: 1px solid var(--pad-border);
     border-radius: 10px;
     display: flex;
     flex-direction: column;
@@ -285,8 +332,8 @@
   .pitch-ribbon {
     position: relative;
     height: 76px;
-    background: #12161f;
-    border: 1px solid #30394c;
+    background: var(--surface);
+    border: 1px solid var(--pad-border);
     border-radius: 10px;
     overflow: hidden;
     touch-action: none;
@@ -335,8 +382,8 @@
     color: var(--muted);
   }
   .byte-pill {
-    background: #12161f;
-    border: 1px solid #262e3d;
+    background: var(--surface);
+    border: 1px solid var(--panel-border);
     border-radius: 6px;
     padding: 3px 6px;
     min-width: 58px;
@@ -486,6 +533,7 @@
         <option value="1.35">1.35× Fast</option>
       </select>
       <button id="btnDemo">▶ Demo</button>
+      <button id="btnTheme" title="Toggle Dark / Light Theme">☀ Light</button>
       <button id="btnTune" class="tune-toggle" title="Show/Hide Tune & Mod Sliders">⚙ Tune</button>
       <select id="selScale" title="Pitch Ribbon Quantization">
         <option value="free">Pitch: Continuous</option>
@@ -1096,6 +1144,22 @@ document.getElementById('btnHold').addEventListener('click', async () => {
 document.getElementById('btnTune').addEventListener('click', () => {
   const open = document.body.classList.toggle('show-tune');
   document.getElementById('btnTune').classList.toggle('active', open);
+});
+
+// Dark / Light Theme Toggle
+const btnTheme = document.getElementById('btnTheme');
+function applyTheme(light) {
+  document.body.classList.toggle('light', light);
+  btnTheme.textContent = light ? '🌙 Dark' : '☀ Light';
+}
+const savedTheme = localStorage.getItem('voder2k_theme');
+if (savedTheme === 'light' || (!savedTheme && window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches)) {
+  applyTheme(true);
+}
+btnTheme.addEventListener('click', () => {
+  const light = !document.body.classList.contains('light');
+  applyTheme(light);
+  try { localStorage.setItem('voder2k_theme', light ? 'light' : 'dark'); } catch (_) {}
 });
 
 // ============================================================================
