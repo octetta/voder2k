@@ -430,11 +430,10 @@
     .tune-toggle {
       display: inline-block;
     }
-    #selScale, #selOctave {
+    #selScale {
       display: none;
     }
-    body.show-tune #selScale,
-    body.show-tune #selOctave {
+    body.show-tune #selScale {
       display: inline-block;
     }
     .sliders-box {
@@ -544,10 +543,13 @@
         <option value="pentatonic" selected>Pitch: Minor Pentatonic</option>
         <option value="major">Pitch: Major</option>
       </select>
-      <select id="selOctave">
-        <option value="55">Base: A1 (55 Hz)</option>
-        <option value="110" selected>Base: A2 (110 Hz)</option>
-        <option value="220">Base: A3 (220 Hz)</option>
+      <select id="selOctave" title="Performance Pitch Octave">
+        <option value="55">Oct: A1 (55 Hz)</option>
+        <option value="82.41">Oct: E2 (82 Hz)</option>
+        <option value="110" selected>Oct: A2 (110 Hz)</option>
+        <option value="164.81">Oct: E3 (165 Hz)</option>
+        <option value="220">Oct: A3 (220 Hz)</option>
+        <option value="440">Oct: A4 (440 Hz)</option>
       </select>
     </div>
   </header>
@@ -1255,7 +1257,7 @@ renderRibbonTicks();
 document.getElementById('selScale').addEventListener('change', renderRibbonTicks);
 document.getElementById('selOctave').addEventListener('change', (e) => {
   state.baseHz = Number(e.target.value);
-  sendFrame();
+  sendFrame(true);
 });
 
 bindPad(document.getElementById('pitchRibbon'), (nx) => {
