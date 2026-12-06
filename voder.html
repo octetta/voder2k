@@ -592,11 +592,11 @@
       <div id="xyPad" class="xy-pad">
         <div class="xy-grid-line" style="left:50%;top:0;bottom:0;width:1px;"></div>
         <div class="xy-grid-line" style="top:50%;left:0;right:0;height:1px;"></div>
-        <div class="vowel-mark" style="left:12%;top:18%;">OO</div>
-        <div class="vowel-mark" style="left:14%;top:64%;">OH</div>
-        <div class="vowel-mark" style="left:32%;top:84%;">AH</div>
-        <div class="vowel-mark" style="left:72%;top:58%;">EH</div>
-        <div class="vowel-mark" style="left:90%;top:14%;">EE</div>
+        <div class="vowel-mark" style="left:12%;top:18%;">OO <span class="k-hint">[U]</span></div>
+        <div class="vowel-mark" style="left:14%;top:64%;">OH <span class="k-hint">[O]</span></div>
+        <div class="vowel-mark" style="left:32%;top:84%;">AH <span class="k-hint">[A]</span></div>
+        <div class="vowel-mark" style="left:72%;top:58%;">EH <span class="k-hint">[E]</span></div>
+        <div class="vowel-mark" style="left:90%;top:14%;">EE <span class="k-hint">[I]</span></div>
         <div id="xyPuck" class="xy-puck" style="left:32%;top:84%;"></div>
       </div>
     </div>
@@ -1219,6 +1219,8 @@ function releaseAllPointers() {
   state.keyPitchActive = false;
   heldArtKeys.clear();
   heldPitchKeys.length = 0;
+  heldArrowKeys.clear();
+  xyGlideTarget = null;
   if (state.prevWristYBeforeShift !== null) {
     state.wristY = state.prevWristYBeforeShift;
     state.prevWristYBeforeShift = null;
@@ -1269,6 +1271,7 @@ function bindPad(el, onMove, onUp) {
 // Vowel XY Pad
 const xyPuck = document.getElementById('xyPuck');
 bindPad(document.getElementById('xyPad'), (nx, ny) => {
+  xyGlideTarget = null;
   state.xy.x = nx;
   state.xy.y = ny;
   xyPuck.style.left = `${nx * 100}%`;
@@ -1393,8 +1396,55 @@ setInterval(() => {
 // ============================================================================
 const KEY_ARTS = { '1': 's', '2': 'sh', '3': 'f', '4': 'nasal', '5': 'stop', '6': 'growl' };
 const KEY_PITCH = { z: 0, s: 1, x: 2, d: 3, c: 4, v: 5, g: 6, b: 7, h: 8, n: 9, j: 10, m: 11, ',': 12 };
+const KEY_VOWELS = {
+  a: { x: 0.32, y: 0.84 },
+  e: { x: 0.72, y: 0.58 },
+  i: { x: 0.90, y: 0.14 },
+  o: { x: 0.14, y: 0.64 },
+  u: { x: 0.12, y: 0.18 }
+};
 const heldArtKeys = new Set();
 const heldPitchKeys = [];
+const heldArrowKeys = new Set();
+let xyGlideTarget = null;
+let xyGlideRaf = null;
+
+function startXyGlideLoop() {
+  if (xyGlideRaf) return;
+  const step = () => {
+    let moved = false;
+    if (xyGlideTarget) {
+      const dx = xyGlideTarget.x - state.xy.x;
+      const dy = xyGlideTarget.y - state.xy.y;
+      if (Math.hypot(dx, dy) < 0.004) {
+        state.xy.x = xyGlideTarget.x;
+        state.xy.y = xyGlideTarget.y;
+        xyGlideTarget = null;
+      } else {
+        state.xy.x += dx * 0.22;
+        state.xy.y += dy * 0.22;
+      }
+      moved = true;
+    }
+    if (heldArrowKeys.size > 0) {
+      const nudge = 0.022;
+      if (heldArrowKeys.has('ArrowLeft'))  state.xy.x = clamp(state.xy.x - nudge, 0, 1);
+      if (heldArrowKeys.has('ArrowRight')) state.xy.x = clamp(state.xy.x + nudge, 0, 1);
+      if (heldArrowKeys.has('ArrowUp'))    state.xy.y = clamp(state.xy.y - nudge, 0, 1);
+      if (heldArrowKeys.has('ArrowDown'))  state.xy.y = clamp(state.xy.y + nudge, 0, 1);
+      moved = true;
+    }
+    if (moved) {
+      xyPuck.style.left = `${state.xy.x * 100}%`;
+      xyPuck.style.top = `${state.xy.y * 100}%`;
+      sendFrame();
+      xyGlideRaf = requestAnimationFrame(step);
+    } else {
+      xyGlideRaf = null;
+    }
+  };
+  xyGlideRaf = requestAnimationFrame(step);
+}
 
 window.addEventListener('keydown', (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
@@ -1443,6 +1493,23 @@ window.addEventListener('keydown', (e) => {
     sendFrame(true);
     return;
   }
+  if (k in KEY_VOWELS) {
+    e.preventDefault();
+    stopDemo();
+    ensureAudio();
+    xyGlideTarget = KEY_VOWELS[k];
+    startXyGlideLoop();
+    return;
+  }
+  if (e.key === 'ArrowLeft' || e.key === 'ArrowRight' || e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+    e.preventDefault();
+    stopDemo();
+    ensureAudio();
+    xyGlideTarget = null;
+    heldArrowKeys.add(e.key);
+    startXyGlideLoop();
+    return;
+  }
   if (e.key === 'Escape') {
     stopDemo();
     state.keyVoiceActive = false;
@@ -1472,6 +1539,8 @@ window.addEventListener('keyup', (e) => {
     const el = document.querySelector(`.art-key[data-art="${art}"]`);
     if (el) el.classList.remove('pressed');
     sendFrame(true);
+  } else if (heldArrowKeys.has(e.key)) {
+    heldArrowKeys.delete(e.key);
   } else if (k in KEY_PITCH) {
     const idx = heldPitchKeys.indexOf(k);
     if (idx !== -1) heldPitchKeys.splice(idx, 1);
