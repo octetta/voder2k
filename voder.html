@@ -523,6 +523,7 @@
         <option value="hello">Demo: Hello</option>
         <option value="voder">Demo: Voder</option>
         <option value="computer">Demo: Computer</option>
+        <option value="sentence">Demo: "Hello, my name is computer"</option>
         <option value="yesno">Demo: Yes / No</option>
         <option value="vowels">Demo: A-E-I-O-U</option>
       </select>
@@ -1381,6 +1382,37 @@ const DEMOS = {
     { lbl: 'OH', ms: 260, x: 0.14, y: 0.64, wy: 0.14, semis: 10, arts: [], voiced: true, glide: true },
     { lbl: 'OO', ms: 300, x: 0.12, y: 0.18, wy: 0.14, semis: 12, arts: [], voiced: true, glide: true },
     { lbl: '·',  ms: 140, x: 0.12, y: 0.18, wy: 0.22, semis: 12, arts: [], voiced: false, glide: false }
+  ],
+  sentence: [
+    // "Hello,"
+    { lbl: 'H (Hello)',   ms: 100, x: 0.70, y: 0.56, wy: 0.95, semis: 5, arts: [], voiced: true, glide: false },
+    { lbl: 'EH',          ms: 150, x: 0.72, y: 0.58, wy: 0.14, semis: 5, arts: [], voiced: true, glide: true },
+    { lbl: 'L',           ms: 100, x: 0.45, y: 0.34, wy: 0.18, semis: 7, arts: [], voiced: true, glide: true },
+    { lbl: 'OH',          ms: 150, x: 0.14, y: 0.64, wy: 0.14, semis: 7, arts: [], voiced: true, glide: true },
+    { lbl: 'OO',          ms: 180, x: 0.12, y: 0.18, wy: 0.16, semis: 5, arts: [], voiced: true, glide: true },
+    { lbl: '·',           ms: 140, x: 0.32, y: 0.84, wy: 0.22, semis: 3, arts: [], voiced: false, glide: false },
+    // "my"
+    { lbl: 'M (my)',      ms: 110, x: 0.32, y: 0.84, wy: 0.14, semis: 3, arts: ['nasal'], voiced: true, glide: false },
+    { lbl: 'AH',          ms: 120, x: 0.32, y: 0.84, wy: 0.14, semis: 5, arts: [], voiced: true, glide: true },
+    { lbl: 'EE',          ms: 120, x: 0.88, y: 0.18, wy: 0.14, semis: 7, arts: [], voiced: true, glide: true },
+    // "name"
+    { lbl: 'N (name)',    ms: 105, x: 0.72, y: 0.58, wy: 0.14, semis: 7, arts: ['nasal'], voiced: true, glide: false },
+    { lbl: 'EH',          ms: 130, x: 0.72, y: 0.58, wy: 0.14, semis: 8, arts: [], voiced: true, glide: true },
+    { lbl: 'EE',          ms: 100, x: 0.88, y: 0.18, wy: 0.14, semis: 7, arts: [], voiced: true, glide: true },
+    { lbl: 'M',           ms: 110, x: 0.80, y: 0.34, wy: 0.16, semis: 5, arts: ['nasal'], voiced: true, glide: true },
+    // "is"
+    { lbl: 'IH (is)',     ms: 120, x: 0.80, y: 0.34, wy: 0.14, semis: 5, arts: [], voiced: true, glide: true },
+    { lbl: 'Z',           ms: 120, x: 0.72, y: 0.52, wy: 0.40, semis: 4, arts: ['s'], voiced: true, glide: true },
+    // "computer"
+    { lbl: 'K (computer)',ms: 90,  x: 0.32, y: 0.84, wy: 0.18, semis: 2, arts: ['stop'], voiced: true, glide: false },
+    { lbl: 'AH',          ms: 115, x: 0.32, y: 0.84, wy: 0.14, semis: 2, arts: [], voiced: true, glide: true },
+    { lbl: 'M',           ms: 115, x: 0.14, y: 0.24, wy: 0.14, semis: 3, arts: ['nasal'], voiced: true, glide: true },
+    { lbl: 'P',           ms: 90,  x: 0.86, y: 0.16, wy: 0.18, semis: 7, arts: ['stop'], voiced: true, glide: false },
+    { lbl: 'Y (EE)',      ms: 85,  x: 0.90, y: 0.14, wy: 0.14, semis: 7, arts: [], voiced: true, glide: true },
+    { lbl: 'OO',          ms: 165, x: 0.12, y: 0.18, wy: 0.14, semis: 6, arts: [], voiced: true, glide: true },
+    { lbl: 'T',           ms: 90,  x: 0.66, y: 0.54, wy: 0.18, semis: 4, arts: ['stop'], voiced: true, glide: false },
+    { lbl: 'ER',          ms: 240, x: 0.48, y: 0.50, wy: 0.15, semis: 1, arts: [], voiced: true, glide: true },
+    { lbl: '·',           ms: 140, x: 0.48, y: 0.50, wy: 0.22, semis: 1, arts: [], voiced: false, glide: false }
   ]
 };
 
