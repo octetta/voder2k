@@ -1,6 +1,6 @@
 # Voder2k — Chip's VocalTract & Touch Voder
 
-A Bell Labs Voder–inspired multi-touch web instrument and C11 port of Chip Gracey's **VocalTract** 20 kHz formant synthesizer.
+A lazy Sunday vibe-coded experiment: a Bell Labs Voder–inspired multi-touch web instrument and C11 port of Chip Gracey's **VocalTract** 20 kHz formant synthesizer.
 
 **Live Web App:** <https://octetta.github.io/voder2k/>
 
