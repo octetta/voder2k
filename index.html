@@ -111,6 +111,16 @@
     margin: 0;
     font-size: 1.05rem;
     letter-spacing: 0.03em;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+  .voder-logo {
+    height: 24px;
+    width: auto;
+    display: inline-block;
+    vertical-align: middle;
   }
   h1 a {
     color: inherit;
@@ -605,7 +615,31 @@
 <div class="app">
   <header>
     <div class="title-group">
-      <h1><a href="https://josephestewart.com" target="_blank" rel="noopener noreferrer" title="Joseph E. Stewart">octetta</a> presents <a href="https://obex.parallax.com/?s=Vocal+Tract" target="_blank" rel="noopener noreferrer" title="Parallax OBEX — VocalTract by Chip Gracey">Chip's VocalTract</a> — Touch Voder</h1>
+      <h1><a href="https://josephestewart.com" target="_blank" rel="noopener noreferrer" title="Joseph E. Stewart">octetta</a> presents <a href="https://obex.parallax.com/?s=Vocal+Tract" target="_blank" rel="noopener noreferrer" title="Parallax OBEX — VocalTract by Chip Gracey">Chip's VocalTract</a>
+        <svg class="voder-logo" viewBox="0 0 196 34" role="img" aria-label="VODER2K">
+          <defs>
+            <linearGradient id="v2kChrome" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#ffffff"/>
+              <stop offset="52%" stop-color="#cbd5e1"/>
+              <stop offset="55%" stop-color="#64748b"/>
+              <stop offset="100%" stop-color="#e2e8f0"/>
+            </linearGradient>
+          </defs>
+          <rect x="1" y="1" width="194" height="32" rx="6" fill="#14171f" stroke="#525e75" stroke-width="2"/>
+          <!-- C64 / Coleco-style retro color bars -->
+          <rect x="7" y="7"  width="14" height="4" rx="1" fill="#e63946"/>
+          <rect x="7" y="12" width="14" height="4" rx="1" fill="#ff9f1c"/>
+          <rect x="7" y="17" width="14" height="4" rx="1" fill="#2ec4b6"/>
+          <rect x="7" y="22" width="14" height="4" rx="1" fill="#4cc9f0"/>
+          <!-- Slanted 80s display typography -->
+          <g transform="translate(28, 25) skewX(-10)">
+            <text x="2" y="2" font-family="'Arial Black', Impact, system-ui, sans-serif" font-weight="900" font-size="22" letter-spacing="1.5" fill="#000000" opacity="0.7">VODER</text>
+            <text x="0" y="0" font-family="'Arial Black', Impact, system-ui, sans-serif" font-weight="900" font-size="22" letter-spacing="1.5" fill="url(#v2kChrome)">VODER</text>
+            <text x="108" y="2" font-family="'Arial Black', Impact, system-ui, sans-serif" font-weight="900" font-size="22" letter-spacing="1" fill="#000000" opacity="0.7">2K</text>
+            <text x="106" y="0" font-family="'Arial Black', Impact, system-ui, sans-serif" font-weight="900" font-size="22" letter-spacing="1" fill="#ffb703">2K</text>
+          </g>
+        </svg>
+      </h1>
       <span class="sub">20 kHz CORDIC Formant Synth (<code>vocaltract.h</code>) · <a href="https://github.com/octetta/voder2k" target="_blank" rel="noopener noreferrer">GitHub</a> · v0.1.0</span>
     </div>
     <div class="controls-bar">
