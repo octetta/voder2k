@@ -946,6 +946,15 @@ document.getElementById('btnHold').addEventListener('click', async () => {
 // ============================================================================
 document.addEventListener('contextmenu', (e) => e.preventDefault(), { passive: false });
 
+const activeReleaseCallbacks = new Set();
+function releaseAllPointers() {
+  for (const fn of activeReleaseCallbacks) fn();
+}
+window.addEventListener('blur', releaseAllPointers);
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) releaseAllPointers();
+});
+
 function bindPad(el, onMove, onUp) {
   let activeId = null;
   const update = (e) => {
@@ -961,9 +970,8 @@ function bindPad(el, onMove, onUp) {
     try { el.setPointerCapture(e.pointerId); } catch (_) {}
     update(e);
   });
-  el.addEventListener('pointermove', (e) => {
+  window.addEventListener('pointermove', (e) => {
     if (e.pointerId !== activeId) return;
-    e.preventDefault();
     update(e);
   });
   const end = (e) => {
@@ -971,9 +979,15 @@ function bindPad(el, onMove, onUp) {
     activeId = null;
     if (onUp) onUp();
   };
-  el.addEventListener('pointerup', end);
-  el.addEventListener('pointercancel', end);
+  window.addEventListener('pointerup', end);
+  window.addEventListener('pointercancel', end);
   el.addEventListener('lostpointercapture', end);
+  activeReleaseCallbacks.add(() => {
+    if (activeId !== null) {
+      activeId = null;
+      if (onUp) onUp();
+    }
+  });
 }
 
 // Vowel XY Pad
@@ -1038,14 +1052,19 @@ bindPad(document.getElementById('pitchRibbon'), (nx) => {
   sendFrame();
 });
 
-// Consonant / Articulation Keys (true multi-touch)
+// Consonant / Articulation Keys (true multi-touch, window-level release)
 document.querySelectorAll('.art-key').forEach((keyEl) => {
   const art = keyEl.dataset.art;
   const pointers = new Set();
+  const clearKey = () => {
+    pointers.clear();
+    state.arts.delete(art);
+    keyEl.classList.remove('pressed');
+    sendFrame();
+  };
   keyEl.addEventListener('pointerdown', (e) => {
     e.preventDefault();
     ensureAudio();
-    try { keyEl.setPointerCapture(e.pointerId); } catch (_) {}
     pointers.add(e.pointerId);
     state.arts.add(art);
     if (art === 'stop') state.stopBurstUntil = performance.now() + 45;
@@ -1061,9 +1080,14 @@ document.querySelectorAll('.art-key').forEach((keyEl) => {
       sendFrame();
     }
   };
-  keyEl.addEventListener('pointerup', release);
-  keyEl.addEventListener('pointercancel', release);
-  keyEl.addEventListener('lostpointercapture', release);
+  window.addEventListener('pointerup', release);
+  window.addEventListener('pointercancel', release);
+  keyEl.addEventListener('pointerleave', (e) => {
+    if (e.pointerType === 'mouse' && pointers.has(e.pointerId)) release(e);
+  });
+  activeReleaseCallbacks.add(() => {
+    if (pointers.size > 0) clearKey();
+  });
 });
 
 // Sliders
