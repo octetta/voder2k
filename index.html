@@ -952,6 +952,9 @@ function computeTract() {
   let f1 = v.f1, f2 = v.f2, f3 = v.f3, f4 = v.f4;
 
   let pitchHz = state.baseHz * Math.pow(2, state.pitchSemis / 12);
+  // Scale ga down slightly at higher pitches so CORDIC resonators don't 32-bit wrap-around on EH/EE
+  const pitchHeadroom = pitchHz > 150 ? Math.pow(150 / pitchHz, 0.38) : 1.0;
+  ga = Math.round(ga * pitchHeadroom);
   if (state.arts.has('growl')) {
     pitchHz *= 0.5;
     ga = Math.round(ga * 1.45);
@@ -1022,12 +1025,25 @@ function renderBytes() {
   }
 }
 
-function sendFrame() {
+let lastFrameSentAt = 0;
+let lastSentTract = new Uint8Array(13);
+function sendFrame(force = false) {
   computeTract();
-  if (state.node) {
-    const timeUnits = Math.max(2, Math.round(state.glideMs / 0.7));
-    state.node.port.postMessage({ type: 'frame', tract: state.tract, time: timeUnits });
+  if (!state.node) return;
+  const now = performance.now();
+  let changed = force;
+  if (!changed) {
+    for (let i = 0; i < 13; i++) {
+      if (state.tract[i] !== lastSentTract[i]) { changed = true; break; }
+    }
   }
+  if (!changed && now - lastFrameSentAt < 60) return;
+  // Throttle to avoid overflowing the 8-slot AudioWorklet ring buffer during fast drags
+  if (!force && now - lastFrameSentAt < 10) return;
+  lastFrameSentAt = now;
+  lastSentTract.set(state.tract);
+  const timeUnits = Math.max(2, Math.round(state.glideMs / 0.7));
+  state.node.port.postMessage({ type: 'frame', tract: state.tract, time: timeUnits });
 }
 
 // ============================================================================
@@ -1365,7 +1381,7 @@ async function runDemo() {
     }
 
     const cur = seq[idx];
-    // Smooth ease-in-out over the first 75% of a gliding step
+    // Audio trajectory: clean ease-in-out over the first 75% of a gliding step
     const t = cur.glide ? clamp(u / 0.75, 0, 1) : 1;
     const ease = t * t * (3 - 2 * t);
 
@@ -1379,11 +1395,25 @@ async function runDemo() {
     state.wristY = wy;
     state.pitchSemis = semis;
 
-    xyPuck.style.left = `${x * 100}%`;
-    xyPuck.style.top = `${y * 100}%`;
+    // Visual-only human-like smootherstep + curved Bezier arc (doesn't alter audio)
+    const sCurve = t * t * t * (t * (t * 6 - 15) + 10);
+    const dx = cur.x - from.x;
+    const dy = cur.y - from.y;
+    const dist = Math.hypot(dx, dy);
+    const arcDir = (idx % 2 === 0 ? 1 : -1);
+    const arcAmt = cur.glide && dist > 0.03 ? 4 * sCurve * (1 - sCurve) * Math.min(0.12, dist * 0.28) * arcDir : 0;
+    const nx = dist > 1e-4 ? -dy / dist : 0;
+    const ny = dist > 1e-4 ? dx / dist : 0;
+    const vx = clamp(from.x + dx * sCurve + nx * arcAmt, 0.02, 0.98);
+    const vy = clamp(from.y + dy * sCurve + ny * arcAmt, 0.02, 0.98);
+    const vwy = clamp(from.wy + (cur.wy - from.wy) * sCurve, 0.02, 0.98);
+    const vsemis = from.semis + (cur.semis - from.semis) * sCurve;
+
+    xyPuck.style.left = `${vx * 100}%`;
+    xyPuck.style.top = `${vy * 100}%`;
     wristPuck.style.left = `50%`;
-    wristPuck.style.top = `${wy * 100}%`;
-    ribbonCursor.style.left = `${clamp((semis / 24) * 100, 2, 98)}%`;
+    wristPuck.style.top = `${vwy * 100}%`;
+    ribbonCursor.style.left = `${clamp((vsemis / 24) * 100, 2, 98)}%`;
 
     sendFrame();
     demoRaf = requestAnimationFrame(tick);
