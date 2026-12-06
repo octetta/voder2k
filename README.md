@@ -24,6 +24,16 @@ A lazy Sunday vibe-coded experiment: a Bell Labs Voder–inspired multi-touch we
 
 ---
 
+## Design & Implementation Notes
+
+- **Acoustic Vowel Quadrilateral (XY Pad)**: The 5 vowel landmarks (`OO`, `OH`, `AH`, `EH`, `EE`) are positioned in standard F1-vs-F2 space (X ≈ F2 back-to-front, Y ≈ F1 close-to-open) using the Peterson & Barney formant values and per-vowel `ga` ceilings from `vt_demo.c`.
+- **Bit-Exact 20 kHz Integer `AudioWorklet` (Zero Build Step)**: `index.html` / `voder.html` inlines a pure-JS `AudioWorkletProcessor` using 32-bit unsigned/signed bitwise math (`Math.imul`, `>>> 0`, `| 0`) to mirror `vocaltract.h`'s 13-step CORDIC cascade, LFSR, and sine/antilog tables, linearly resampled to the browser's `AudioContext` rate.
+- **Post-Formant Frication & Cascaded Headroom**: In `vocaltract.h`, glottal excitation is shifted right by 6 bits (`1/64`) before the CORDIC resonators while frication (`fa`) is summed directly into the output. Calibrating consonants to `talk.h` (`fa = 3..5` for fricatives, `fa = 24` for a 16 ms stop burst) and scaling `ga` down at higher pitches (`> 150 Hz`) or R-colored `F3` (`< 1900 Hz`) prevents 32-bit integer wrap-around.
+- **Touch + Laptop Hybrid Ergonomics**: Multi-touch `PointerEvent` tracking with window-level release/blur cleanup (preventing stuck keys on Firefox/Linux touchscreens), iOS Safari auto-zoom prevention (`16px` `<select>` on small screens + `gesturestart` suppression), a compact phone layout, and full keyboard playability (`Q–T` vowel glides, `1–6` articulations, `Space`/`Shift` voiced/whisper, `Z–M` pitch).
+- **Choreographed Demo Mode**: `▶ Demo` drives the live UI controls via `requestAnimationFrame` with quintic easing and subtle curved XY arcs so you can watch how words and melodies are played.
+
+---
+
 ## Running Locally
 
 ### Web App
