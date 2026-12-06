@@ -79,6 +79,7 @@
     background: var(--bg);
     color: var(--text);
     font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    -webkit-text-size-adjust: 100%;
     touch-action: none;
   }
   .app {
@@ -88,6 +89,7 @@
     height: 100dvh;
     padding: 10px;
     gap: 10px;
+    touch-action: none;
   }
   header {
     display: flex;
@@ -511,6 +513,11 @@
     button, select {
       padding: 6px 9px;
       font-size: 0.78rem;
+    }
+    /* Prevent iOS Safari auto-zoom when tapping <select> dropdowns (<16px triggers zoom) */
+    select {
+      font-size: 16px;
+      padding: 4px 6px;
     }
   }
 </style>
@@ -1181,9 +1188,12 @@ btnTheme.addEventListener('click', () => {
 });
 
 // ============================================================================
-// 4. Multi-Touch Pointer Handlers & Touch Context-Menu Suppression
+// 4. Multi-Touch Pointer Handlers & Touch Context-Menu / iOS Zoom Suppression
 // ============================================================================
 document.addEventListener('contextmenu', (e) => e.preventDefault(), { passive: false });
+['gesturestart', 'gesturechange', 'gestureend'].forEach((ev) => {
+  document.addEventListener(ev, (e) => e.preventDefault(), { passive: false });
+});
 
 const activeReleaseCallbacks = new Set();
 function releaseAllPointers() {
