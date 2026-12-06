@@ -664,11 +664,11 @@
       <div id="xyPad" class="xy-pad">
         <div class="xy-grid-line" style="left:50%;top:0;bottom:0;width:1px;"></div>
         <div class="xy-grid-line" style="top:50%;left:0;right:0;height:1px;"></div>
-        <div class="vowel-mark" style="left:12%;top:18%;">OO <span class="k-hint">[U]</span></div>
-        <div class="vowel-mark" style="left:14%;top:64%;">OH <span class="k-hint">[O]</span></div>
-        <div class="vowel-mark" style="left:32%;top:84%;">AH <span class="k-hint">[A]</span></div>
-        <div class="vowel-mark" style="left:72%;top:58%;">EH <span class="k-hint">[E]</span></div>
-        <div class="vowel-mark" style="left:90%;top:14%;">EE <span class="k-hint">[I]</span></div>
+        <div class="vowel-mark" style="left:12%;top:18%;">OO <span class="k-hint">[Q]</span></div>
+        <div class="vowel-mark" style="left:14%;top:64%;">OH <span class="k-hint">[W]</span></div>
+        <div class="vowel-mark" style="left:32%;top:84%;">AH <span class="k-hint">[E]</span></div>
+        <div class="vowel-mark" style="left:72%;top:58%;">EH <span class="k-hint">[R]</span></div>
+        <div class="vowel-mark" style="left:90%;top:14%;">EE <span class="k-hint">[T]</span></div>
         <div id="xyPuck" class="xy-puck" style="left:32%;top:84%;"></div>
       </div>
     </div>
@@ -777,7 +777,7 @@
     <table class="help-table">
       <tr><td><kbd>Space</kbd></td><td>Hold for Voiced excitation (Voder wrist bar)</td></tr>
       <tr><td><kbd>Shift</kbd></td><td>Hold for Whisper / aspiration (<code>aa</code>)</td></tr>
-      <tr><td><kbd>A</kbd> <kbd>E</kbd> <kbd>I</kbd> <kbd>O</kbd> <kbd>U</kbd></td><td>Smoothly glide XY puck to vowel target</td></tr>
+      <tr><td><kbd>Q</kbd> <kbd>W</kbd> <kbd>E</kbd> <kbd>R</kbd> <kbd>T</kbd></td><td>Glide XY puck to OO, OH, AH, EH, EE</td></tr>
       <tr><td><kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd></td><td>Nudge XY puck around formant space</td></tr>
       <tr><td><kbd>1</kbd>–<kbd>6</kbd></td><td>Articulation keys (S/Z, SH, F/TH, M/N, Stop, Growl)</td></tr>
       <tr><td><kbd>Z</kbd>–<kbd>M</kbd> / <kbd>,</kbd></td><td>1-octave pitch keyboard</td></tr>
@@ -1505,11 +1505,11 @@ setInterval(() => {
 const KEY_ARTS = { '1': 's', '2': 'sh', '3': 'f', '4': 'nasal', '5': 'stop', '6': 'growl' };
 const KEY_PITCH = { z: 0, s: 1, x: 2, d: 3, c: 4, v: 5, g: 6, b: 7, h: 8, n: 9, j: 10, m: 11, ',': 12 };
 const KEY_VOWELS = {
-  a: { x: 0.32, y: 0.84 },
-  e: { x: 0.72, y: 0.58 },
-  i: { x: 0.90, y: 0.14 },
-  o: { x: 0.14, y: 0.64 },
-  u: { x: 0.12, y: 0.18 }
+  q: { x: 0.12, y: 0.18 }, // OO
+  w: { x: 0.14, y: 0.64 }, // OH
+  e: { x: 0.32, y: 0.84 }, // AH
+  r: { x: 0.72, y: 0.58 }, // EH
+  t: { x: 0.90, y: 0.14 }  // EE
 };
 const heldArtKeys = new Set();
 const heldPitchKeys = [];
