@@ -321,6 +321,13 @@
     color: var(--muted);
     margin-top: 2px;
   }
+  .k-hint {
+    font-size: 0.65rem;
+    color: var(--accent);
+    opacity: 0.75;
+    margin-top: 3px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
   .art-key.pressed {
     background: rgba(247, 37, 133, 0.28);
     border-color: var(--accent2);
@@ -433,7 +440,8 @@
     }
     .sub,
     .bytes-bar,
-    .art-key .k-desc {
+    .art-key .k-desc,
+    .k-hint {
       display: none;
     }
     .tune-toggle {
@@ -637,26 +645,32 @@
         <div class="art-key" data-art="s">
           <span class="k-name">S / Z</span>
           <span class="k-desc">Frication (fa=3, ff=100)</span>
+          <span class="k-hint">[1]</span>
         </div>
         <div class="art-key" data-art="sh">
           <span class="k-name">SH / ZH</span>
           <span class="k-desc">Mid fric (aa=10, fa=5, ff=50)</span>
+          <span class="k-hint">[2]</span>
         </div>
         <div class="art-key" data-art="f">
           <span class="k-name">F / TH</span>
           <span class="k-desc">Soft air (aa=10, fa=3, ff=240)</span>
+          <span class="k-hint">[3]</span>
         </div>
         <div class="art-key" data-art="nasal">
           <span class="k-name">M / N</span>
           <span class="k-desc">Nasal anti-formant (na=8)</span>
+          <span class="k-hint">[4]</span>
         </div>
         <div class="art-key" data-art="stop">
           <span class="k-name">T / K Stop</span>
           <span class="k-desc">Closure → burst</span>
+          <span class="k-hint">[5]</span>
         </div>
         <div class="art-key" data-art="growl">
           <span class="k-name">Growl</span>
           <span class="k-desc">Sub-pitch + overdrive</span>
+          <span class="k-hint">[6]</span>
         </div>
       </div>
     </div>
@@ -978,6 +992,9 @@ const state = {
   wristY: 0.22,   // 0 = pure voiced, 1 = pure whisper
   wristX: 0.5,
   ribbonActive: false,
+  keyVoiceActive: false,
+  keyPitchActive: false,
+  prevWristYBeforeShift: null,
   pitchSemis: 0,  // relative to baseHz, 0..24
   baseHz: 110,
   vp: 2,
@@ -1018,7 +1035,7 @@ function computeTract() {
   const v = interpVowel(state.xy.x, state.xy.y);
   document.getElementById('lblVowel').textContent = state.demoLabel ? `${v.name} · ${state.demoLabel}` : v.name;
 
-  const active = state.hold || state.wristActive || state.ribbonActive || state.arts.size > 0 || state.demoActive;
+  const active = state.hold || state.wristActive || state.ribbonActive || state.keyVoiceActive || state.keyPitchActive || state.arts.size > 0 || state.demoActive;
   const t = state.tract;
 
   // Excitation mix from Wrist Bar: top = voiced (ga), bottom = whisper (aa)
@@ -1198,6 +1215,15 @@ document.addEventListener('contextmenu', (e) => e.preventDefault(), { passive: f
 const activeReleaseCallbacks = new Set();
 function releaseAllPointers() {
   for (const fn of activeReleaseCallbacks) fn();
+  state.keyVoiceActive = false;
+  state.keyPitchActive = false;
+  heldArtKeys.clear();
+  heldPitchKeys.length = 0;
+  if (state.prevWristYBeforeShift !== null) {
+    state.wristY = state.prevWristYBeforeShift;
+    state.prevWristYBeforeShift = null;
+    wristPuck.style.top = `${state.wristY * 100}%`;
+  }
 }
 window.addEventListener('blur', releaseAllPointers);
 document.addEventListener('visibilitychange', () => {
@@ -1357,10 +1383,108 @@ bindRange('rngDrive', 'valDrive', 'drivePct');
 
 // Periodic frame refresh while active (handles vibrato / stop burst transitions)
 setInterval(() => {
-  if (state.audioCtx && (state.hold || state.wristActive || state.ribbonActive || state.arts.size > 0 || state.demoActive)) {
+  if (state.audioCtx && (state.hold || state.wristActive || state.ribbonActive || state.keyVoiceActive || state.keyPitchActive || state.arts.size > 0 || state.demoActive)) {
     sendFrame();
   }
 }, 12);
+
+// ============================================================================
+// 4b. Laptop Hybrid Keyboard Controls (1-6 arts, Space voice, Shift whisper, Z-M pitch)
+// ============================================================================
+const KEY_ARTS = { '1': 's', '2': 'sh', '3': 'f', '4': 'nasal', '5': 'stop', '6': 'growl' };
+const KEY_PITCH = { z: 0, s: 1, x: 2, d: 3, c: 4, v: 5, g: 6, b: 7, h: 8, n: 9, j: 10, m: 11, ',': 12 };
+const heldArtKeys = new Set();
+const heldPitchKeys = [];
+
+window.addEventListener('keydown', (e) => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const tag = document.activeElement && document.activeElement.tagName;
+  if (tag === 'SELECT' || tag === 'INPUT') return;
+  if (e.repeat) return;
+
+  const k = e.key.toLowerCase();
+  if (e.code === 'Space') {
+    e.preventDefault();
+    stopDemo();
+    ensureAudio();
+    state.keyVoiceActive = true;
+    sendFrame(true);
+    return;
+  }
+  if (e.key === 'Shift') {
+    if (state.prevWristYBeforeShift === null) state.prevWristYBeforeShift = state.wristY;
+    state.wristY = 0.90;
+    wristPuck.style.top = '90%';
+    sendFrame(true);
+    return;
+  }
+  if (KEY_ARTS[k]) {
+    e.preventDefault();
+    stopDemo();
+    ensureAudio();
+    const art = KEY_ARTS[k];
+    heldArtKeys.add(k);
+    state.arts.add(art);
+    if (art === 'stop') state.stopBurstUntil = performance.now() + 45;
+    const el = document.querySelector(`.art-key[data-art="${art}"]`);
+    if (el) el.classList.add('pressed');
+    sendFrame(true);
+    return;
+  }
+  if (k in KEY_PITCH) {
+    e.preventDefault();
+    stopDemo();
+    ensureAudio();
+    const semis = KEY_PITCH[k];
+    if (!heldPitchKeys.includes(k)) heldPitchKeys.push(k);
+    state.keyPitchActive = true;
+    state.pitchSemis = semis;
+    ribbonCursor.style.left = `${clamp((semis / 24) * 100, 2, 98)}%`;
+    sendFrame(true);
+    return;
+  }
+  if (e.key === 'Escape') {
+    stopDemo();
+    state.keyVoiceActive = false;
+    state.keyPitchActive = false;
+    heldArtKeys.clear();
+    heldPitchKeys.length = 0;
+    releaseAllPointers();
+    setArtVisuals([]);
+    sendFrame(true);
+  }
+});
+
+window.addEventListener('keyup', (e) => {
+  const k = e.key.toLowerCase();
+  if (e.code === 'Space') {
+    state.keyVoiceActive = false;
+    sendFrame(true);
+  } else if (e.key === 'Shift' && state.prevWristYBeforeShift !== null) {
+    state.wristY = state.prevWristYBeforeShift;
+    state.prevWristYBeforeShift = null;
+    wristPuck.style.top = `${state.wristY * 100}%`;
+    sendFrame(true);
+  } else if (KEY_ARTS[k]) {
+    heldArtKeys.delete(k);
+    const art = KEY_ARTS[k];
+    state.arts.delete(art);
+    const el = document.querySelector(`.art-key[data-art="${art}"]`);
+    if (el) el.classList.remove('pressed');
+    sendFrame(true);
+  } else if (k in KEY_PITCH) {
+    const idx = heldPitchKeys.indexOf(k);
+    if (idx !== -1) heldPitchKeys.splice(idx, 1);
+    if (heldPitchKeys.length > 0) {
+      const top = KEY_PITCH[heldPitchKeys[heldPitchKeys.length - 1]];
+      state.pitchSemis = top;
+      ribbonCursor.style.left = `${clamp((top / 24) * 100, 2, 98)}%`;
+    } else {
+      state.keyPitchActive = false;
+    }
+    sendFrame(true);
+  }
+});
 
 // ============================================================================
 // 5. Guided UI Demo Player (animates controls so users see how to play words)
