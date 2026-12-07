@@ -763,6 +763,11 @@
         <option value="pentatonic" selected>Pitch: Minor Pentatonic</option>
         <option value="major">Pitch: Major</option>
       </select>
+      <select id="selVoice" title="Voice Register & Tract Profile">
+        <option value="male" selected>Voice: Male (P1)</option>
+        <option value="alto">Voice: Female (Alto)</option>
+        <option value="soprano">Voice: Female (Soprano)</option>
+      </select>
       <select id="selOctave" title="Performance Pitch Octave">
         <option value="55">Oct: A1 (55 Hz)</option>
         <option value="82.41">Oct: E2 (82 Hz)</option>
@@ -823,6 +828,14 @@
         <div class="slider-item">
           <label><span>Drive (ga %)</span><span id="valDrive">100</span></label>
           <input id="rngDrive" type="range" min="40" max="180" value="100">
+        </div>
+        <div class="slider-item">
+          <label><span>Warmth / Tilt</span><span id="valTilt">0</span></label>
+          <input id="rngTilt" type="range" min="0" max="100" value="0">
+        </div>
+        <div class="slider-item">
+          <label><span>Resonator Width</span><span id="valWidth">0</span></label>
+          <input id="rngWidth" type="range" min="0" max="100" value="0">
         </div>
       </div>
     </div>
@@ -995,6 +1008,14 @@ class VocalTractProcessor extends AudioWorkletProcessor {
     this.curSample = 0;
     this.muted = false;
 
+    this.tilt = 0;
+    this.tiltAlpha = 1.0;
+    this.tiltGain = 1.0;
+    this.glottalLp = 0;
+    this.width = 0;
+    this.damp12 = 1.0;
+    this.damp34 = 1.0;
+
     this.port.onmessage = (e) => {
       const msg = e.data;
       if (!msg) return;
@@ -1002,6 +1023,22 @@ class VocalTractProcessor extends AudioWorkletProcessor {
         this.tryGo(msg.tract, msg.time);
       } else if (msg.type === 'mute') {
         this.muted = !!msg.muted;
+      } else if (msg.type === 'dsp') {
+        const tilt = Math.max(0, Math.min(100, msg.tilt || 0));
+        const width = Math.max(0, Math.min(100, msg.width || 0));
+        this.tilt = tilt;
+        if (tilt > 0) {
+          const fc = 4200 * Math.pow(0.11, tilt / 100); // 4200 Hz -> ~460 Hz
+          this.tiltAlpha = 1.0 - Math.exp((-2.0 * Math.PI * fc) / VT_SAMPLE_RATE);
+          this.tiltGain = 1.0 + 0.35 * (tilt / 100);
+        } else {
+          this.tiltAlpha = 1.0;
+          this.tiltGain = 1.0;
+          this.glottalLp = 0;
+        }
+        this.width = width;
+        this.damp12 = 1.0 - (width / 100) * 0.055; // 1.0 -> 0.945
+        this.damp34 = 1.0 - (width / 100) * 0.025; // 1.0 -> 0.975
       }
     };
   }
@@ -1150,7 +1187,12 @@ class VocalTractProcessor extends AudioWorkletProcessor {
 
     t2 = (this.antilog(this.gphase) - 0x40000000) >>> 0;
     t1 = this.sine(this.cur[1], t2); // VT_GA
-    x = (x + sar(t1, 6)) >>> 0;
+    let g = sar(t1, 6) | 0;
+    if (this.tilt > 0) {
+      this.glottalLp += this.tiltAlpha * (g - this.glottalLp);
+      g = (this.glottalLp * this.tiltGain) | 0;
+    }
+    x = (x + g) >>> 0;
 
     let y = 0;
     for (let k = 0; k < 4; k++) {
@@ -1159,6 +1201,11 @@ class VocalTractProcessor extends AudioWorkletProcessor {
       const res = this.cordic(x, y, this.cur[5 + k]); // VT_F1..F4
       x = res[0];
       y = res[1];
+      if (this.width > 0) {
+        const d = k < 2 ? this.damp12 : this.damp34;
+        x = ((x | 0) * d) >>> 0;
+        y = ((y | 0) * d) >>> 0;
+      }
       this.fx[k] = x;
       this.fy[k] = y;
     }
@@ -1203,13 +1250,48 @@ registerProcessor('vocal-tract-processor', VocalTractProcessor);
 // ============================================================================
 // 2. Voder UI State & Vowel Interpolation (from vt_demo.c)
 // ============================================================================
-const VOWELS = [
-  { name: 'OO', x: 0.12, y: 0.18, f1: 300, f2: 870,  f3: 2240, f4: 3500, ga: 34 },
-  { name: 'OH', x: 0.14, y: 0.64, f1: 570, f2: 840,  f3: 2410, f4: 3500, ga: 24 },
-  { name: 'AH', x: 0.32, y: 0.84, f1: 730, f2: 1090, f3: 2440, f4: 3500, ga: 30 },
-  { name: 'EH', x: 0.72, y: 0.58, f1: 530, f2: 1840, f3: 2480, f4: 3500, ga: 80 },
-  { name: 'EE', x: 0.90, y: 0.14, f1: 270, f2: 2290, f3: 3010, f4: 3500, ga: 130 },
-];
+const VOICE_PRESETS = {
+  male: {
+    octave: '110',
+    tilt: 0,
+    width: 0,
+    breath: 0,
+    vowels: [
+      { name: 'OO', x: 0.12, y: 0.18, f1: 300, f2: 870,  f3: 2240, f4: 3500, ga: 34 },
+      { name: 'OH', x: 0.14, y: 0.64, f1: 570, f2: 840,  f3: 2410, f4: 3500, ga: 24 },
+      { name: 'AH', x: 0.32, y: 0.84, f1: 730, f2: 1090, f3: 2440, f4: 3500, ga: 30 },
+      { name: 'EH', x: 0.72, y: 0.58, f1: 530, f2: 1840, f3: 2480, f4: 3500, ga: 80 },
+      { name: 'EE', x: 0.90, y: 0.14, f1: 270, f2: 2290, f3: 3010, f4: 3500, ga: 130 },
+    ],
+  },
+  alto: {
+    octave: '164.81',
+    tilt: 52,
+    width: 45,
+    breath: 3,
+    vowels: [
+      { name: 'OO', x: 0.12, y: 0.18, f1: 370, f2: 950,  f3: 2670, f4: 4000, ga: 55 },
+      { name: 'OH', x: 0.14, y: 0.64, f1: 590, f2: 920,  f3: 2710, f4: 4000, ga: 45 },
+      { name: 'AH', x: 0.32, y: 0.84, f1: 850, f2: 1220, f3: 2810, f4: 4000, ga: 55 },
+      { name: 'EH', x: 0.72, y: 0.58, f1: 610, f2: 2330, f3: 2990, f4: 4000, ga: 110 },
+      { name: 'EE', x: 0.90, y: 0.14, f1: 310, f2: 2790, f3: 3310, f4: 4000, ga: 150 },
+    ],
+  },
+  soprano: {
+    octave: '220',
+    tilt: 65,
+    width: 60,
+    breath: 4,
+    vowels: [
+      { name: 'OO', x: 0.12, y: 0.18, f1: 400, f2: 1020, f3: 2800, f4: 4200, ga: 70 },
+      { name: 'OH', x: 0.14, y: 0.64, f1: 630, f2: 990,  f3: 2850, f4: 4200, ga: 60 },
+      { name: 'AH', x: 0.32, y: 0.84, f1: 900, f2: 1300, f3: 2950, f4: 4200, ga: 70 },
+      { name: 'EH', x: 0.72, y: 0.58, f1: 660, f2: 2450, f3: 3100, f4: 4200, ga: 120 },
+      { name: 'EE', x: 0.90, y: 0.14, f1: 340, f2: 2900, f3: 3450, f4: 4200, ga: 160 },
+    ],
+  },
+};
+let VOWELS = VOICE_PRESETS.male.vowels;
 
 const SCALES = {
   free: null,
@@ -1240,6 +1322,10 @@ const state = {
   vr: 66,
   glideMs: 14,
   drivePct: 100,
+  voice: 'male',
+  tilt: 0,
+  width: 0,
+  baseBreath: 0,
   arts: new Set(),
   stopBurstUntil: 0,
   tract: new Uint8Array(13),
@@ -1283,7 +1369,8 @@ function computeTract() {
   const drive = state.drivePct / 100.0;
 
   let ga = active ? Math.round(v.ga * voiceMix * drive) : 0;
-  let aa = active ? Math.round(18 * whisperMix) : 0;
+  const extraBreath = state.baseBreath + Math.round(Math.max(0, (state.wristX - 0.5) * 2) * 12);
+  let aa = active ? Math.min(255, Math.round(18 * whisperMix) + (whisperMix < 0.7 ? extraBreath : 0)) : 0;
   let na = 0, nf = vtFormantHz(270);
   let fa = 0, ff = 100;
   let f1 = v.f1, f2 = v.f2, f3 = state.demoF3 || v.f3, f4 = v.f4;
@@ -1294,7 +1381,8 @@ function computeTract() {
 
   let pitchHz = state.baseHz * Math.pow(2, state.pitchSemis / 12);
   // Scale ga down slightly at higher pitches so CORDIC resonators don't 32-bit wrap-around on EH/EE
-  const pitchHeadroom = pitchHz > 150 ? Math.pow(150 / pitchHz, 0.38) : 1.0;
+  const headroomExp = state.width > 0 ? 0.20 : 0.38;
+  const pitchHeadroom = pitchHz > 150 ? Math.pow(150 / pitchHz, headroomExp) : 1.0;
   ga = Math.round(ga * pitchHeadroom);
   if (state.arts.has('growl')) {
     pitchHz *= 0.5;
@@ -1424,6 +1512,7 @@ async function ensureAudio() {
   state.audioCtx = ctx;
   state.node = node;
   syncAudioMute();
+  syncWorkletDsp();
 
   const btn = document.getElementById('btnAudio');
   btn.textContent = 'Audio Running';
@@ -1676,6 +1765,31 @@ document.getElementById('selOctave').addEventListener('change', (e) => {
   sendFrame(true);
 });
 
+function syncWorkletDsp() {
+  if (state.node) {
+    state.node.port.postMessage({ type: 'dsp', tilt: state.tilt, width: state.width });
+  }
+}
+
+function applyVoicePreset(name) {
+  const p = VOICE_PRESETS[name] || VOICE_PRESETS.male;
+  state.voice = name;
+  VOWELS = p.vowels;
+  state.tilt = p.tilt;
+  state.width = p.width;
+  state.baseBreath = p.breath;
+  document.getElementById('rngTilt').value = String(p.tilt);
+  document.getElementById('valTilt').textContent = String(p.tilt);
+  document.getElementById('rngWidth').value = String(p.width);
+  document.getElementById('valWidth').textContent = String(p.width);
+  const selOct = document.getElementById('selOctave');
+  selOct.value = p.octave;
+  state.baseHz = Number(p.octave);
+  syncWorkletDsp();
+  sendFrame(true);
+}
+document.getElementById('selVoice').addEventListener('change', (e) => applyVoicePreset(e.target.value));
+
 bindPad(document.getElementById('pitchRibbon'), (nx) => {
   state.ribbonActive = true;
   const scaleName = document.getElementById('selScale').value;
@@ -1747,6 +1861,15 @@ bindRange('rngVp', 'valVp', 'vp');
 bindRange('rngVr', 'valVr', 'vr');
 bindRange('rngGlide', 'valGlide', 'glideMs');
 bindRange('rngDrive', 'valDrive', 'drivePct');
+['rngTilt', 'rngWidth'].forEach((id) => {
+  const key = id === 'rngTilt' ? 'tilt' : 'width';
+  const lbl = id === 'rngTilt' ? 'valTilt' : 'valWidth';
+  document.getElementById(id).addEventListener('input', (e) => {
+    state[key] = Number(e.target.value);
+    document.getElementById(lbl).textContent = e.target.value;
+    syncWorkletDsp();
+  });
+});
 
 // Periodic frame refresh while active (handles vibrato / stop burst transitions)
 setInterval(() => {
