@@ -57,6 +57,7 @@ version:
 	@echo "voder2k: $(VERSION)"
 	@echo "sk_scope_ipc: $$(cat bridge/vendor/sk_scope_ipc/VERSION 2>/dev/null || echo unknown)"
 	@echo "udpsk: $$(cat bridge/vendor/udpsk/VERSION 2>/dev/null || echo unknown)"
+	@echo "wssk: $$(cat bridge/vendor/wssk/VERSION 2>/dev/null || echo unknown)"
 	@echo "srr: $$(cat bridge/vendor/srr/VERSION 2>/dev/null || echo unknown)"
 
 clean:

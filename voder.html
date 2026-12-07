@@ -1553,13 +1553,19 @@ btnBridgeConnect.addEventListener('click', () => {
   }
 });
 
-// Auto-show / auto-connect only if ?ws= or ?bridge= is supplied in URL
+// Auto-show / auto-connect if ?ws= / ?bridge= is supplied, OR when served
+// directly from vt_emu's built-in wssk server (HTTP on :4002).
 const urlParams = new URLSearchParams(window.location.search);
 const wsParam = urlParams.get('ws') || urlParams.get('bridge');
 if (wsParam) {
   document.body.classList.add('bridge-visible');
   txtBridgeUrl.value = wsParam;
   connectBridge(wsParam);
+} else if (window.location.protocol === 'http:' && window.location.port === '4002') {
+  const autoWs = `ws://${window.location.host}/ws`;
+  document.body.classList.add('bridge-visible');
+  txtBridgeUrl.value = autoWs;
+  connectBridge(autoWs);
 }
 
 // ============================================================================
