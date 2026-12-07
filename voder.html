@@ -650,6 +650,37 @@
     white-space: nowrap;
     width: 40%;
   }
+  .bridge-box {
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px solid var(--panel-border);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .bridge-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+  }
+  .bridge-row input[type="text"] {
+    flex: 1;
+    min-width: 170px;
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--panel-border);
+    border-radius: 8px;
+    padding: 7px 10px;
+    font-size: 16px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  #selTargetBar {
+    display: none;
+  }
+  body.bridge-visible #selTargetBar {
+    display: inline-block;
+  }
 </style>
 </head>
 <body>
@@ -689,7 +720,7 @@
         <span class="powered-by">using</span>
         <a href="https://obex.parallax.com/?s=Vocal+Tract" target="_blank" rel="noopener noreferrer" title="Parallax OBEX — VocalTract by Chip Gracey"><span class="powered-by">Chip's</span> <span class="vt-mono">VocalTrack</span></a>
       </h1>
-      <span class="sub">Formant Synth · <a href="https://github.com/octetta/voder2k" target="_blank" rel="noopener noreferrer" title="Voder2k on GitHub"><svg class="gh-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>v0.1.7</a></span>
+      <span class="sub">Formant Synth · <a href="https://github.com/octetta/voder2k" target="_blank" rel="noopener noreferrer" title="Voder2k on GitHub"><svg class="gh-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>v0.1.8</a></span>
     </div>
     <div class="controls-bar">
       <button id="btnAudio" class="primary">Start Audio</button>
@@ -718,6 +749,12 @@
       </select>
       <button id="btnDemo">▶ Demo</button>
       <button id="btnTheme" title="Toggle Dark / Light Theme">☀ Light</button>
+      <select id="selTargetBar" title="Audio Output Target (Browser / SRR Bridge)">
+        <option value="browser">Out: Browser</option>
+        <option value="bridge-c">Out: C (vt_emu)</option>
+        <option value="bridge-p1">Out: Propeller P1</option>
+        <option value="both">Out: Browser + Bridge</option>
+      </select>
       <button id="btnHelp" title="How to Play & Keyboard Shortcuts (?)">? Help</button>
       <button id="btnTune" class="tune-toggle" title="Show/Hide Tune & Mod Sliders">⚙ Tune</button>
       <select id="selScale" title="Pitch Ribbon Quantization">
@@ -866,6 +903,22 @@
       <tr><td><kbd>Z</kbd>–<kbd>M</kbd> / <kbd>,</kbd></td><td>1-octave pitch keyboard</td></tr>
       <tr><td><kbd>?</kbd> / <kbd>Esc</kbd></td><td>Toggle help / release all &amp; stop demo</td></tr>
     </table>
+    <div class="bridge-box">
+      <div style="display:flex;justify-content:space-between;align-items:center;font-size:0.82rem;">
+        <strong>External Target (SRR Bridge → C / Propeller P1)</strong>
+        <span id="lblBridgeStatus" style="color:var(--muted);">Disconnected</span>
+      </div>
+      <div class="bridge-row">
+        <input id="txtBridgeUrl" type="text" value="ws://localhost:4002/ws" aria-label="SRR Bridge WebSocket URL">
+        <button id="btnBridgeConnect">Connect</button>
+        <select id="selTargetModal" aria-label="Output Target">
+          <option value="browser">Out: Browser</option>
+          <option value="bridge-c">Out: C (vt_emu)</option>
+          <option value="bridge-p1">Out: Propeller P1</option>
+          <option value="both">Out: Browser + Bridge</option>
+        </select>
+      </div>
+    </div>
   </div>
 </div>
 
@@ -940,11 +993,15 @@ class VocalTractProcessor extends AudioWorkletProcessor {
     this.resamplePhase = 0;
     this.prevSample = 0;
     this.curSample = 0;
+    this.muted = false;
 
     this.port.onmessage = (e) => {
       const msg = e.data;
-      if (msg && msg.type === 'frame') {
+      if (!msg) return;
+      if (msg.type === 'frame') {
         this.tryGo(msg.tract, msg.time);
+      } else if (msg.type === 'mute') {
+        this.muted = !!msg.muted;
       }
     };
   }
@@ -1134,7 +1191,7 @@ class VocalTractProcessor extends AudioWorkletProcessor {
         this.prevSample = this.curSample;
         this.curSample = this.vtStep() / 2147483648.0;
       }
-      out[i] = this.prevSample + (this.curSample - this.prevSample) * this.resamplePhase;
+      out[i] = this.muted ? 0 : (this.prevSample + (this.curSample - this.prevSample) * this.resamplePhase);
     }
     return true;
   }
@@ -1311,9 +1368,14 @@ function renderBytes() {
 
 let lastFrameSentAt = 0;
 let lastSentTract = new Uint8Array(13);
+let bridgeWs = null;
+let outputTarget = 'browser'; // 'browser' | 'bridge-c' | 'bridge-p1' | 'both'
+const bridgePkt = new Uint8Array(16);
+
 function sendFrame(force = false) {
   computeTract();
-  if (!state.node) return;
+  const bridgeOpen = bridgeWs && bridgeWs.readyState === WebSocket.OPEN;
+  if (!state.node && !(bridgeOpen && outputTarget !== 'browser')) return;
   const now = performance.now();
   let changed = force;
   if (!changed) {
@@ -1322,12 +1384,21 @@ function sendFrame(force = false) {
     }
   }
   if (!changed && now - lastFrameSentAt < 60) return;
-  // Throttle to avoid overflowing the 8-slot AudioWorklet ring buffer during fast drags
+  // Throttle to avoid overflowing the 8-slot ring buffer during fast drags
   if (!force && now - lastFrameSentAt < 10) return;
   lastFrameSentAt = now;
   lastSentTract.set(state.tract);
   const timeUnits = Math.max(2, Math.round(state.glideMs / 0.7));
-  state.node.port.postMessage({ type: 'frame', tract: state.tract, time: timeUnits });
+  if (state.node) {
+    state.node.port.postMessage({ type: 'frame', tract: state.tract, time: timeUnits });
+  }
+  if (bridgeOpen && outputTarget !== 'browser') {
+    bridgePkt[0] = 0x56; // 'V' = VT_GO
+    bridgePkt.set(state.tract, 1);
+    bridgePkt[14] = timeUnits & 0xFF;
+    bridgePkt[15] = (timeUnits >> 8) & 0xFF;
+    bridgeWs.send(bridgePkt);
+  }
 }
 
 // ============================================================================
@@ -1352,6 +1423,7 @@ async function ensureAudio() {
   node.connect(ctx.destination);
   state.audioCtx = ctx;
   state.node = node;
+  syncAudioMute();
 
   const btn = document.getElementById('btnAudio');
   btn.textContent = 'Audio Running';
@@ -1401,6 +1473,94 @@ document.getElementById('btnHelpClose').addEventListener('click', () => toggleHe
 helpModal.addEventListener('click', (e) => {
   if (e.target === helpModal) toggleHelp(false);
 });
+
+// ============================================================================
+// 3b. Optional SRR WebSocket Bridge (Browser / C vt_emu / Propeller P1)
+// ============================================================================
+const selTargetBar = document.getElementById('selTargetBar');
+const selTargetModal = document.getElementById('selTargetModal');
+const txtBridgeUrl = document.getElementById('txtBridgeUrl');
+const btnBridgeConnect = document.getElementById('btnBridgeConnect');
+const lblBridgeStatus = document.getElementById('lblBridgeStatus');
+
+function syncAudioMute() {
+  if (!state.node) return;
+  const muted = (outputTarget === 'bridge-c' || outputTarget === 'bridge-p1') &&
+                bridgeWs && bridgeWs.readyState === WebSocket.OPEN;
+  state.node.port.postMessage({ type: 'mute', muted });
+}
+
+function setOutputTarget(next) {
+  outputTarget = next;
+  selTargetBar.value = next;
+  selTargetModal.value = next;
+  syncAudioMute();
+  if (bridgeWs && bridgeWs.readyState === WebSocket.OPEN) {
+    // 'T' (0x54) + mode: 0 = C vt_emu (UDP), 1 = Propeller P1 (UART)
+    const mode = next === 'bridge-p1' ? 1 : 0;
+    bridgeWs.send(new Uint8Array([0x54, mode]));
+  }
+  sendFrame(true);
+}
+
+selTargetBar.addEventListener('change', (e) => setOutputTarget(e.target.value));
+selTargetModal.addEventListener('change', (e) => setOutputTarget(e.target.value));
+
+function disconnectBridge() {
+  if (bridgeWs) {
+    try { bridgeWs.close(); } catch (_) {}
+    bridgeWs = null;
+  }
+  lblBridgeStatus.textContent = 'Disconnected';
+  lblBridgeStatus.style.color = 'var(--muted)';
+  btnBridgeConnect.textContent = 'Connect';
+  syncAudioMute();
+}
+
+function connectBridge(url) {
+  disconnectBridge();
+  lblBridgeStatus.textContent = 'Connecting...';
+  try {
+    const ws = new WebSocket(url);
+    ws.binaryType = 'arraybuffer';
+    ws.onopen = () => {
+      bridgeWs = ws;
+      document.body.classList.add('bridge-visible');
+      lblBridgeStatus.textContent = 'Connected';
+      lblBridgeStatus.style.color = 'var(--accent3)';
+      btnBridgeConnect.textContent = 'Disconnect';
+      if (outputTarget === 'browser') setOutputTarget('bridge-c');
+      else setOutputTarget(outputTarget);
+    };
+    ws.onclose = () => {
+      if (bridgeWs === ws) disconnectBridge();
+    };
+    ws.onerror = () => {
+      lblBridgeStatus.textContent = 'Connection error';
+      lblBridgeStatus.style.color = 'var(--accent2)';
+    };
+  } catch (_) {
+    lblBridgeStatus.textContent = 'Invalid URL';
+    lblBridgeStatus.style.color = 'var(--accent2)';
+  }
+}
+
+btnBridgeConnect.addEventListener('click', () => {
+  if (bridgeWs && bridgeWs.readyState <= WebSocket.OPEN) {
+    disconnectBridge();
+  } else {
+    connectBridge(txtBridgeUrl.value.trim());
+  }
+});
+
+// Auto-show / auto-connect only if ?ws= or ?bridge= is supplied in URL
+const urlParams = new URLSearchParams(window.location.search);
+const wsParam = urlParams.get('ws') || urlParams.get('bridge');
+if (wsParam) {
+  document.body.classList.add('bridge-visible');
+  txtBridgeUrl.value = wsParam;
+  connectBridge(wsParam);
+}
 
 // ============================================================================
 // 4. Multi-Touch Pointer Handlers & Touch Context-Menu / iOS Zoom Suppression
@@ -1584,7 +1744,8 @@ bindRange('rngDrive', 'valDrive', 'drivePct');
 
 // Periodic frame refresh while active (handles vibrato / stop burst transitions)
 setInterval(() => {
-  if (state.audioCtx && (state.hold || state.wristActive || state.ribbonActive || state.keyVoiceActive || state.keyPitchActive || state.arts.size > 0 || state.demoActive)) {
+  const bridgeOpen = bridgeWs && bridgeWs.readyState === WebSocket.OPEN && outputTarget !== 'browser';
+  if ((state.audioCtx || bridgeOpen) && (state.hold || state.wristActive || state.ribbonActive || state.keyVoiceActive || state.keyPitchActive || state.arts.size > 0 || state.demoActive)) {
     sendFrame();
   }
 }, 12);
