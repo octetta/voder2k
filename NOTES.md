@@ -63,3 +63,15 @@ python3 -m http.server 8000
 ```
 
 Then open <http://localhost:8000/voder.html> in Chrome/Firefox/Edge on your touch-screen laptop. Tap **Start Audio**, then use multiple fingers simultaneously on the **Vowel XY Pad**, **Pitch Ribbon**, **Excitation / Wrist Bar**, and **Consonant Keys**.
+
+---
+
+## SRR Bridge (`C vt_emu` & Real Propeller P1 Hardware)
+
+Using the same **SRR (`SRR1` + CRC-16-CCITT + COBS)** wire contract as `srr` / `srr_wire` / `srr-beam-p1`, `voder2k` can drive three identical 20 kHz targets from one browser tab:
+
+1. **Browser `AudioWorklet`** (default, standalone)
+2. **Local C `vt_emu`** ([`bridge/vt_emu.c`](bridge/vt_emu.c) over SRR UDP `:8889`, service `0x0051`)
+3. **Real Propeller P1** ([`bridge/SRR_VocalTract_Server.spin`](bridge/SRR_VocalTract_Server.spin) over UART `/dev/ttyUSB0` @ `115200` baud)
+
+[`bridge/vt_ws_bridge.py`](bridge/vt_ws_bridge.py) bridges `ws://127.0.0.1:4002/ws` to SRR UDP / Serial COBS, allowing live switching between targets via `?ws=ws://127.0.0.1:4002/ws` or the **`? Help`** modal.

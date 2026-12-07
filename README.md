@@ -57,6 +57,26 @@ cc -O2 -o talk_demo talk_demo.c -lm -lpthread -ldl
 ./talk_demo --wav hello.wav "h'eloa"
 ```
 
+### SRR Bridge: Drive C `vt_emu` or Real Propeller P1 Hardware
+`voder2k` can switch live between three identical 20 kHz engines from the same browser UI:
+1. **Browser `AudioWorklet`** (`Out: Browser`, default)
+2. **Local C `vocaltract.h` + `miniaudio`** (`Out: C (vt_emu)`, over SRR UDP `:8889`)
+3. **Real Propeller P1** (`Out: Propeller P1`, running `bridge/SRR_VocalTract_Server.spin` + `VocalTract.spin` + `FullDuplexSerial.spin` over `/dev/ttyUSB0` at `115200` baud using SRR COBS + CRC-16-CCITT)
+
+```bash
+# 1. Build and run the C VocalTract SRR UDP server
+cc -O2 -I. bridge/vt_emu.c -o bridge/vt_emu -lm -lpthread -ldl
+./bridge/vt_emu
+
+# 2. Run the zero-dependency WebSocket <-> SRR bridge (add --serial /dev/ttyUSB0 for P1)
+python3 bridge/vt_ws_bridge.py --serial /dev/ttyUSB0
+```
+
+Open <https://octetta.github.io/voder2k/?ws=ws://127.0.0.1:4002/ws> (or connect from the **`? Help`** modal) and use the **`Out:`** selector to switch targets live.
+
+- **SRR Service (`0x0051`)**: `OP_VT_GO` (`0x0001`, 15-byte payload: `vt_tract[13] + uint16_le time`), `OP_VT_CONFIG` (`0x0002`, `[atten, pace]`), `OP_VT_RESET` (`0x0004`), `OP_IDENTIFY` (`0x0014`).
+- **Browser WebSocket Protocol**: `[0x56, ...13B tract..., time_lo, time_hi]` (`VT_GO`), `[0x54, mode]` (`0` = C `vt_emu` UDP, `1` = P1 UART).
+
 ---
 
 ## Attributions & Licenses
