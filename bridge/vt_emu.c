@@ -4,7 +4,7 @@
  * Mirrors bridge/SRR_VocalTract_Server.spin on SRR service ID 0x0051 over UDP
  * (:8889 by default), rendering 20 kHz audio via miniaudio.
  *
- *   cc -O2 -I.. bridge/vt_emu.c -o bridge/vt_emu -lm -lpthread -ldl
+ *   cc -O2 -I.. -Ibridge/vendor/srr/include bridge/vt_emu.c bridge/vendor/srr/src/srr_wire.c -o bridge/vt_emu -lm -lpthread -ldl
  *   ./bridge/vt_emu              # listen on UDP :8889 with audio output
  *   ./bridge/vt_emu --null       # headless (miniaudio null backend)
  */
@@ -13,6 +13,7 @@
 #include "miniaudio.h"
 #define VOCALTRACT_IMPLEMENTATION
 #include "vocaltract.h"
+#include "srr/srr_wire.h"
 
 #include <arpa/inet.h>
 #include <netinet/in.h>
@@ -25,12 +26,6 @@
 #include <sys/socket.h>
 #include <unistd.h>
 
-#define SRR_MAGIC      0x53525231u /* "SRR1" */
-#define SRR_VERSION    1u
-#define SRR_MSG_REQ    2u
-#define SRR_MSG_REPLY  3u
-#define SRR_MSG_PULSE  5u
-
 #define SVC_VOCALTRACT 0x0051u
 #define OP_VT_GO       0x0001u
 #define OP_VT_CONFIG   0x0002u
@@ -41,24 +36,7 @@ static volatile sig_atomic_t g_running = 1;
 static void on_sig(int s) { (void)s; g_running = 0; }
 
 static uint16_t rd16(const uint8_t *p) { return (uint16_t)p[0] | ((uint16_t)p[1] << 8); }
-static uint32_t rd32(const uint8_t *p) {
-    return (uint32_t)p[0] | ((uint32_t)p[1] << 8) | ((uint32_t)p[2] << 16) | ((uint32_t)p[3] << 24);
-}
 static void wr16(uint8_t *p, uint16_t v) { p[0] = (uint8_t)v; p[1] = (uint8_t)(v >> 8); }
-static void wr32(uint8_t *p, uint32_t v) {
-    p[0] = (uint8_t)v; p[1] = (uint8_t)(v >> 8); p[2] = (uint8_t)(v >> 16); p[3] = (uint8_t)(v >> 24);
-}
-
-static uint16_t crc16_ccitt(const uint8_t *data, size_t len) {
-    uint16_t crc = 0xFFFFu;
-    for (size_t i = 0; i < len; i++) {
-        crc ^= (uint16_t)data[i] << 8;
-        for (int j = 0; j < 8; j++) {
-            crc = (crc & 0x8000u) ? (uint16_t)((crc << 1) ^ 0x1021u) : (uint16_t)(crc << 1);
-        }
-    }
-    return crc;
-}
 
 static void data_cb(ma_device *d, void *out, const void *in, ma_uint32 n) {
     (void)in;
@@ -143,37 +121,37 @@ int main(int argc, char **argv) {
         struct sockaddr_in peer;
         socklen_t peer_len = sizeof(peer);
         ssize_t n = recvfrom(fd, buf, sizeof(buf), 0, (struct sockaddr *)&peer, &peer_len);
-        if (n < 34) continue;
-        uint16_t crc_calc = crc16_ccitt(buf, (size_t)n - 2);
+        if (n < SRR_MIN_FRAME_RAW) continue;
+        uint16_t crc_calc = srr_crc16(buf, (size_t)n - 2, 0xFFFFu);
         uint16_t crc_pkt  = rd16(buf + n - 2);
         if (crc_calc != crc_pkt) continue;
-        if (rd32(buf) != SRR_MAGIC || rd16(buf + 4) != SRR_VERSION) continue;
 
-        uint16_t msg_type = rd16(buf + 6);
-        uint16_t svc      = rd16(buf + 10);
-        uint16_t op       = rd16(buf + 12);
-        uint32_t plen     = rd32(buf + 28);
-        if (svc != SVC_VOCALTRACT || (size_t)(34 + plen) > (size_t)n) continue;
+        srr_wire_header_t hdr;
+        if (!srr_wire_decode_header(buf, SRR_HEADER_SIZE, &hdr)) continue;
+        if (hdr.service_id != SVC_VOCALTRACT || (size_t)(SRR_MIN_FRAME_RAW + hdr.payload_len) > (size_t)n) continue;
 
-        if (msg_type == SRR_MSG_PULSE) {
-            handle_op(&engine, op, buf + 32, plen);
-        } else if (msg_type == SRR_MSG_REQ) {
+        if (hdr.msg_type == SRR_WIRE_PULSE) {
+            handle_op(&engine, hdr.operation_id, buf + SRR_HEADER_SIZE, hdr.payload_len);
+        } else if (hdr.msg_type == SRR_WIRE_REQUEST) {
             uint8_t tx[64];
-            memcpy(tx, buf, 32);
-            wr16(tx + 6, SRR_MSG_REPLY);
-            wr16(tx + 8, 0);
             uint32_t rlen = 1;
-            if (op == OP_IDENTIFY) {
-                tx[32] = 1; tx[33] = 1; tx[34] = 1; tx[35] = 0;
+            if (hdr.operation_id == OP_IDENTIFY) {
+                tx[SRR_HEADER_SIZE + 0] = 1;
+                tx[SRR_HEADER_SIZE + 1] = 1;
+                tx[SRR_HEADER_SIZE + 2] = 1;
+                tx[SRR_HEADER_SIZE + 3] = 0;
                 rlen = 4;
             } else {
-                handle_op(&engine, op, buf + 32, plen);
-                tx[32] = 0;
+                handle_op(&engine, hdr.operation_id, buf + SRR_HEADER_SIZE, hdr.payload_len);
+                tx[SRR_HEADER_SIZE] = 0;
             }
-            wr32(tx + 28, rlen);
-            uint16_t rcrc = crc16_ccitt(tx, 32 + rlen);
-            wr16(tx + 32 + rlen, rcrc);
-            sendto(fd, tx, 34 + rlen, 0, (struct sockaddr *)&peer, peer_len);
+            hdr.msg_type    = SRR_WIRE_REPLY;
+            hdr.flags       = 0;
+            hdr.payload_len = rlen;
+            srr_wire_encode_header(&hdr, tx, SRR_HEADER_SIZE);
+            uint16_t rcrc = srr_crc16(tx, SRR_HEADER_SIZE + rlen, 0xFFFFu);
+            wr16(tx + SRR_HEADER_SIZE + rlen, rcrc);
+            sendto(fd, tx, SRR_HEADER_SIZE + rlen + SRR_CRC_SIZE, 0, (struct sockaddr *)&peer, peer_len);
         }
     }
 

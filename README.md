@@ -21,7 +21,7 @@ A lazy Sunday vibe-coded experiment: a Bell Labs Voder–inspired multi-touch we
   - [`vt_demo.c`](vt_demo.c) — Direct `vocaltract.h` vowel/formant demo with `miniaudio.h`
   - [`talk_demo.c`](talk_demo.c) — `talk.h` phoneme & `--spell` demo with `miniaudio.h`
   - [`bridge/SRR_VocalTract_Server.spin`](bridge/SRR_VocalTract_Server.spin) — Propeller P1 SRR server (`FullDuplexSerial` + `VocalTract.spin`, service `0x0051`)
-  - [`bridge/vt_emu.c`](bridge/vt_emu.c) — Local C11 `vocaltract.h` + `miniaudio.h` SRR UDP server (`:8889`)
+  - [`bridge/vt_emu.c`](bridge/vt_emu.c) — Local C11 `vocaltract.h` + `miniaudio.h` SRR UDP server (`:8889`, linked against [`bridge/vendor/srr`](bridge/vendor/srr))
   - [`bridge/vt_ws_bridge.py`](bridge/vt_ws_bridge.py) — Zero-dependency WebSocket ↔ SRR UDP/Serial bridge (`ws://localhost:4002/ws`)
   - [`NOTES.md`](NOTES.md) — Architecture notes, comparison with `sk3`, and musical instrument ideas
 
@@ -64,8 +64,8 @@ cc -O2 -o talk_demo talk_demo.c -lm -lpthread -ldl
 3. **Real Propeller P1** (`Out: Propeller P1`, running `bridge/SRR_VocalTract_Server.spin` + `VocalTract.spin` + `FullDuplexSerial.spin` over `/dev/ttyUSB0` at `115200` baud using SRR COBS + CRC-16-CCITT)
 
 ```bash
-# 1. Build and run the C VocalTract SRR UDP server
-cc -O2 -I. bridge/vt_emu.c -o bridge/vt_emu -lm -lpthread -ldl
+# 1. Build and run the C VocalTract SRR UDP server (uses vendored srr_wire)
+make -C bridge
 ./bridge/vt_emu
 
 # 2. Run the zero-dependency WebSocket <-> SRR bridge (add --serial /dev/ttyUSB0 for P1)
