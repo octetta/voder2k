@@ -16,6 +16,8 @@
 #include "srr/srr_wire.h"
 #define UDPSK_IMPLEMENTATION
 #include "udpsk.h"
+#define SK_SCOPE_IPC_IMPLEMENTATION
+#include "sk_scope_ipc.h"
 
 #include <signal.h>
 #include <stdint.h>
@@ -37,7 +39,19 @@ static void wr16(uint8_t *p, uint16_t v) { p[0] = (uint8_t)v; p[1] = (uint8_t)(v
 
 static void data_cb(ma_device *d, void *out, const void *in, ma_uint32 n) {
     (void)in;
-    vt_render_f32((vt *)d->pUserData, (float *)out, n);
+    float *mono = (float *)out;
+    vt_render_f32((vt *)d->pUserData, mono, n);
+    if (scope_ipc_active()) {
+        sk_scope_bus_t *bus = scope_ipc_begin_block((int)n);
+        if (bus) {
+            memset(bus->frames, 0, (size_t)n * (size_t)bus->channels * sizeof(float));
+            for (ma_uint32 i = 0; i < n; i++) {
+                bus->frames[(size_t)i * (size_t)bus->channels + 0] = mono[i];
+                bus->frames[(size_t)i * (size_t)bus->channels + 1] = mono[i];
+            }
+            scope_ipc_publish(bus->frames, (int)n);
+        }
+    }
 }
 
 static void handle_op(vt *v, uint16_t op, const uint8_t *pl, uint32_t plen) {
@@ -47,12 +61,17 @@ static void handle_op(vt *v, uint16_t op, const uint8_t *pl, uint32_t plen) {
         int time_val = (int)rd16(pl + 13);
         if (time_val < 2) time_val = 2;
         vt_try_go(v, &t, time_val);
+        char ev[32];
+        snprintf(ev, sizeof(ev), "GO t=%d", time_val);
+        scope_ipc_publish_event(ev);
     } else if (op == OP_VT_CONFIG && plen >= 2) {
         vt_set_attenuation(v, pl[0] & 7);
         vt_set_pace(v, pl[1] < 1 ? 1 : pl[1]);
+        scope_ipc_publish_event("CFG");
     } else if (op == OP_VT_RESET) {
         vt_tract z = {0};
         vt_try_go(v, &z, 2);
+        scope_ipc_publish_event("RESET");
     }
 }
 
@@ -96,8 +115,12 @@ static void on_dgram(udpsk_server_t *srv,
 int main(int argc, char **argv) {
     int port = 8889;
     int null_be = 0;
+    int use_scope = 1;
+    const char *scope_name = "voder2k-scope";
     for (int i = 1; i < argc; i++) {
         if (!strcmp(argv[i], "--null")) null_be = 1;
+        else if (!strcmp(argv[i], "--no-scope")) use_scope = 0;
+        else if (!strcmp(argv[i], "--scope") && i + 1 < argc) scope_name = argv[++i];
         else if (!strcmp(argv[i], "--port") && i + 1 < argc) port = atoi(argv[++i]);
     }
 
@@ -127,6 +150,16 @@ int main(int argc, char **argv) {
         return 1;
     }
 
+    if (use_scope) {
+        if (scope_ipc_init(4096, VT_SAMPLE_RATE) == 0 &&
+            scope_ipc_start(scope_name, 0x3u, 1.0) == 0) {
+            scope_ipc_track_metadata_set(0, "voder2k", 0.0f);
+        } else {
+            fprintf(stderr, "vt_emu: warning: scope_ipc failed for '%s'\n", scope_name);
+            use_scope = 0;
+        }
+    }
+
     udpsk_server_t srv;
     udpsk_config_t ucfg = {
         .on_datagram        = on_dgram,
@@ -136,18 +169,25 @@ int main(int argc, char **argv) {
     };
     if (udpsk_start(&srv, port, &ucfg) < 0) {
         fprintf(stderr, "vt_emu: failed to bind UDP :%d\n", port);
+        if (use_scope) { scope_ipc_stop(); scope_ipc_uninit(); }
         ma_device_uninit(&dev);
         if (null_be) ma_context_uninit(&ctx);
         return 1;
     }
 
-    printf("vt_emu: listening on UDP 127.0.0.1:%d (SRR svc 0x%04X, udpsk v%s)%s\n",
-           port, SVC_VOCALTRACT, UDPSK_VERSION, null_be ? " [null audio]" : "");
+    printf("vt_emu: listening on UDP 127.0.0.1:%d (SRR svc 0x%04X, udpsk v%s, scope=%s)%s\n",
+           port, SVC_VOCALTRACT, UDPSK_VERSION,
+           use_scope ? scope_name : "off",
+           null_be ? " [null audio]" : "");
     fflush(stdout);
 
     while (g_running) udpsk_poll(&srv, 50);
 
     udpsk_stop(&srv);
+    if (use_scope) {
+        scope_ipc_stop();
+        scope_ipc_uninit();
+    }
     ma_device_uninit(&dev);
     if (null_be) ma_context_uninit(&ctx);
     return 0;
