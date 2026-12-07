@@ -13,8 +13,8 @@ A lazy Sunday vibe-coded experiment: a Bell Labs Voder–inspired multi-touch we
   - **Wrist Bar** (voiced `ga` ↔ whisper `aa`) + Vibrato (`vp`/`vr`), Glide, and Drive sliders
   - **Multi-Touch Articulation Keys** (`S/Z`, `SH/ZH`, `F/TH`, `M/N` nasal anti-formant, `T/K` stop burst, `Growl`)
   - **Pitch Ribbon** (`gp` in 1/48-octave steps, continuous or quantized)
-  - **Guided Demo Mode** (`Hello`, `Voder`, `Computer`, `Yes / No`, `A-E-I-O-U`) with adjustable speed and curved visual hand motion
-  - Responsive layout: full 3-column workstation/tablet view and a compact playable layout for phones
+  - **Guided Demo Mode** (`Hello`, `Voder`, `Computer`, `"Hello, my name is computer"`, `"I'm sorry Dave..."`, `"Would you like to play a game?"`, `"Greetings, Professor Falken"`, `"Daisy, Daisy"`, `Cylon`, `Dalek`, `Yes / No`, `A-E-I-O-U`) with `0.2×`–`1.35×` speed and curved visual hand motion
+  - **Built-in `? Help` modal**, dark/light theme toggle, and responsive layout (full 3-column workstation/tablet view + compact phone layout)
 - **C11 Synthesizer & Demos**
   - [`vocaltract.h`](vocaltract.h) — Single-header C11 port of Chip Gracey's `VocalTract.spin v1.1` (MIT)
   - [`talk.h`](talk.h) — Single-header C port of Phil Pilgrim's `talk.spin` phoneme speech layer (GPLv2)
