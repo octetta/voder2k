@@ -1,10 +1,10 @@
 /*
- * vt_emu.c - Local C11 VocalTract SRR UDP Server (vocaltract.h + miniaudio.h)
+ * vt_emu.c - Local C11 VocalTract SRR UDP Server (vocaltract.h + miniaudio.h + udpsk.h + srr_wire.h)
  *
  * Mirrors bridge/SRR_VocalTract_Server.spin on SRR service ID 0x0051 over UDP
  * (:8889 by default), rendering 20 kHz audio via miniaudio.
  *
- *   cc -O2 -I.. -Ibridge/vendor/srr/include bridge/vt_emu.c bridge/vendor/srr/src/srr_wire.c -o bridge/vt_emu -lm -lpthread -ldl
+ *   make -C bridge
  *   ./bridge/vt_emu              # listen on UDP :8889 with audio output
  *   ./bridge/vt_emu --null       # headless (miniaudio null backend)
  */
@@ -14,17 +14,14 @@
 #define VOCALTRACT_IMPLEMENTATION
 #include "vocaltract.h"
 #include "srr/srr_wire.h"
+#define UDPSK_IMPLEMENTATION
+#include "udpsk.h"
 
-#include <arpa/inet.h>
-#include <netinet/in.h>
-#include <poll.h>
 #include <signal.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <sys/socket.h>
-#include <unistd.h>
 
 #define SVC_VOCALTRACT 0x0051u
 #define OP_VT_GO       0x0001u
@@ -59,12 +56,49 @@ static void handle_op(vt *v, uint16_t op, const uint8_t *pl, uint32_t plen) {
     }
 }
 
+static void on_dgram(udpsk_server_t *srv,
+                     const struct sockaddr_in *peer, socklen_t peer_len,
+                     int peer_slot, const uint8_t *buf, int n, void *ud) {
+    (void)peer_slot;
+    vt *engine = (vt *)ud;
+    if (n < SRR_MIN_FRAME_RAW) return;
+    if (srr_crc16(buf, (size_t)n - 2, 0xFFFFu) != rd16(buf + n - 2)) return;
+
+    srr_wire_header_t hdr;
+    if (!srr_wire_decode_header(buf, SRR_HEADER_SIZE, &hdr)) return;
+    if (hdr.service_id != SVC_VOCALTRACT || (size_t)(SRR_MIN_FRAME_RAW + hdr.payload_len) > (size_t)n) return;
+
+    if (hdr.msg_type == SRR_WIRE_PULSE) {
+        handle_op(engine, hdr.operation_id, buf + SRR_HEADER_SIZE, hdr.payload_len);
+    } else if (hdr.msg_type == SRR_WIRE_REQUEST) {
+        uint8_t tx[64];
+        uint32_t rlen = 1;
+        if (hdr.operation_id == OP_IDENTIFY) {
+            tx[SRR_HEADER_SIZE + 0] = 1;
+            tx[SRR_HEADER_SIZE + 1] = 1;
+            tx[SRR_HEADER_SIZE + 2] = 1;
+            tx[SRR_HEADER_SIZE + 3] = 0;
+            rlen = 4;
+        } else {
+            handle_op(engine, hdr.operation_id, buf + SRR_HEADER_SIZE, hdr.payload_len);
+            tx[SRR_HEADER_SIZE] = 0;
+        }
+        hdr.msg_type    = SRR_WIRE_REPLY;
+        hdr.flags       = 0;
+        hdr.payload_len = rlen;
+        srr_wire_encode_header(&hdr, tx, SRR_HEADER_SIZE);
+        uint16_t rcrc = srr_crc16(tx, SRR_HEADER_SIZE + rlen, 0xFFFFu);
+        wr16(tx + SRR_HEADER_SIZE + rlen, rcrc);
+        udpsk_sendto(srv, peer, peer_len, tx, (int)(SRR_HEADER_SIZE + rlen + SRR_CRC_SIZE));
+    }
+}
+
 int main(int argc, char **argv) {
-    uint16_t port = 8889;
+    int port = 8889;
     int null_be = 0;
     for (int i = 1; i < argc; i++) {
         if (!strcmp(argv[i], "--null")) null_be = 1;
-        else if (!strcmp(argv[i], "--port") && i + 1 < argc) port = (uint16_t)atoi(argv[++i]);
+        else if (!strcmp(argv[i], "--port") && i + 1 < argc) port = atoi(argv[++i]);
     }
 
     signal(SIGINT, on_sig);
@@ -86,77 +120,35 @@ int main(int argc, char **argv) {
     cfg.dataCallback      = data_cb;
     cfg.pUserData         = &engine;
     ma_device dev;
-    if (ma_device_init(null_be ? &ctx : NULL, &cfg, &dev) != MA_SUCCESS) {
-        fprintf(stderr, "vt_emu: ma_device_init failed\n");
+    if (ma_device_init(null_be ? &ctx : NULL, &cfg, &dev) != MA_SUCCESS ||
+        ma_device_start(&dev) != MA_SUCCESS) {
+        fprintf(stderr, "vt_emu: audio device init/start failed\n");
         if (null_be) ma_context_uninit(&ctx);
         return 1;
     }
-    if (ma_device_start(&dev) != MA_SUCCESS) {
-        fprintf(stderr, "vt_emu: ma_device_start failed\n");
+
+    udpsk_server_t srv;
+    udpsk_config_t ucfg = {
+        .on_datagram        = on_dgram,
+        .user_data          = &engine,
+        .bind_loopback_only = 1,
+        .reuse_addr         = 1
+    };
+    if (udpsk_start(&srv, port, &ucfg) < 0) {
+        fprintf(stderr, "vt_emu: failed to bind UDP :%d\n", port);
         ma_device_uninit(&dev);
         if (null_be) ma_context_uninit(&ctx);
         return 1;
     }
 
-    int fd = socket(AF_INET, SOCK_DGRAM, 0);
-    if (fd < 0) { perror("socket"); return 1; }
-    int reuse = 1;
-    setsockopt(fd, SOL_SOCKET, SO_REUSEADDR, &reuse, sizeof(reuse));
-    struct sockaddr_in addr = {0};
-    addr.sin_family = AF_INET;
-    addr.sin_port = htons(port);
-    addr.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
-    if (bind(fd, (struct sockaddr *)&addr, sizeof(addr)) < 0) {
-        perror("bind"); close(fd); return 1;
-    }
-
-    printf("vt_emu: listening on UDP 127.0.0.1:%u (SRR svc 0x%04X)%s\n",
-           port, SVC_VOCALTRACT, null_be ? " [null audio]" : "");
+    printf("vt_emu: listening on UDP 127.0.0.1:%d (SRR svc 0x%04X, udpsk v%s)%s\n",
+           port, SVC_VOCALTRACT, UDPSK_VERSION, null_be ? " [null audio]" : "");
     fflush(stdout);
 
-    uint8_t buf[256];
-    struct pollfd pfd = { .fd = fd, .events = POLLIN };
-    while (g_running) {
-        if (poll(&pfd, 1, 50) <= 0) continue;
-        struct sockaddr_in peer;
-        socklen_t peer_len = sizeof(peer);
-        ssize_t n = recvfrom(fd, buf, sizeof(buf), 0, (struct sockaddr *)&peer, &peer_len);
-        if (n < SRR_MIN_FRAME_RAW) continue;
-        uint16_t crc_calc = srr_crc16(buf, (size_t)n - 2, 0xFFFFu);
-        uint16_t crc_pkt  = rd16(buf + n - 2);
-        if (crc_calc != crc_pkt) continue;
+    while (g_running) udpsk_poll(&srv, 50);
 
-        srr_wire_header_t hdr;
-        if (!srr_wire_decode_header(buf, SRR_HEADER_SIZE, &hdr)) continue;
-        if (hdr.service_id != SVC_VOCALTRACT || (size_t)(SRR_MIN_FRAME_RAW + hdr.payload_len) > (size_t)n) continue;
-
-        if (hdr.msg_type == SRR_WIRE_PULSE) {
-            handle_op(&engine, hdr.operation_id, buf + SRR_HEADER_SIZE, hdr.payload_len);
-        } else if (hdr.msg_type == SRR_WIRE_REQUEST) {
-            uint8_t tx[64];
-            uint32_t rlen = 1;
-            if (hdr.operation_id == OP_IDENTIFY) {
-                tx[SRR_HEADER_SIZE + 0] = 1;
-                tx[SRR_HEADER_SIZE + 1] = 1;
-                tx[SRR_HEADER_SIZE + 2] = 1;
-                tx[SRR_HEADER_SIZE + 3] = 0;
-                rlen = 4;
-            } else {
-                handle_op(&engine, hdr.operation_id, buf + SRR_HEADER_SIZE, hdr.payload_len);
-                tx[SRR_HEADER_SIZE] = 0;
-            }
-            hdr.msg_type    = SRR_WIRE_REPLY;
-            hdr.flags       = 0;
-            hdr.payload_len = rlen;
-            srr_wire_encode_header(&hdr, tx, SRR_HEADER_SIZE);
-            uint16_t rcrc = srr_crc16(tx, SRR_HEADER_SIZE + rlen, 0xFFFFu);
-            wr16(tx + SRR_HEADER_SIZE + rlen, rcrc);
-            sendto(fd, tx, SRR_HEADER_SIZE + rlen + SRR_CRC_SIZE, 0, (struct sockaddr *)&peer, peer_len);
-        }
-    }
-
+    udpsk_stop(&srv);
     ma_device_uninit(&dev);
     if (null_be) ma_context_uninit(&ctx);
-    close(fd);
     return 0;
 }
