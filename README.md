@@ -15,11 +15,14 @@ A lazy Sunday vibe-coded experiment: a Bell Labs Voder–inspired multi-touch we
   - **Pitch Ribbon** (`gp` in 1/48-octave steps, continuous or quantized)
   - **Guided Demo Mode** (`Hello`, `Voder`, `Computer`, `"Hello, my name is computer"`, `"I'm sorry Dave..."`, `"Would you like to play a game?"`, `"Greetings, Professor Falken"`, `"Daisy, Daisy"`, `Cylon`, `Dalek`, `Yes / No`, `A-E-I-O-U`) with `0.2×`–`1.35×` speed and curved visual hand motion
   - **Built-in `? Help` modal**, dark/light theme toggle, and responsive layout (full 3-column workstation/tablet view + compact phone layout)
-- **C11 Synthesizer & Demos**
+- **C11 Synthesizer, Demos & SRR Bridge**
   - [`vocaltract.h`](vocaltract.h) — Single-header C11 port of Chip Gracey's `VocalTract.spin v1.1` (MIT)
   - [`talk.h`](talk.h) — Single-header C port of Phil Pilgrim's `talk.spin` phoneme speech layer (GPLv2)
   - [`vt_demo.c`](vt_demo.c) — Direct `vocaltract.h` vowel/formant demo with `miniaudio.h`
   - [`talk_demo.c`](talk_demo.c) — `talk.h` phoneme & `--spell` demo with `miniaudio.h`
+  - [`bridge/SRR_VocalTract_Server.spin`](bridge/SRR_VocalTract_Server.spin) — Propeller P1 SRR server (`FullDuplexSerial` + `VocalTract.spin`, service `0x0051`)
+  - [`bridge/vt_emu.c`](bridge/vt_emu.c) — Local C11 `vocaltract.h` + `miniaudio.h` SRR UDP server (`:8889`)
+  - [`bridge/vt_ws_bridge.py`](bridge/vt_ws_bridge.py) — Zero-dependency WebSocket ↔ SRR UDP/Serial bridge (`ws://localhost:4002/ws`)
   - [`NOTES.md`](NOTES.md) — Architecture notes, comparison with `sk3`, and musical instrument ideas
 
 ---

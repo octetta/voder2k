@@ -1,5 +1,6 @@
 td
 talk_demo
 vt_demo
+bridge/vt_emu
 *.o
 *.out
